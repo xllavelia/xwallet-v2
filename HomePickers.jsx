@@ -82,12 +82,14 @@ function PickerShell(props) {
   }, []);
 
   return (
-    <motion.div className={"hmp-overlay" + (props.games ? " hmp-overlay--games" : "")} onClick={props.onClose}
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : 0.24 }}>
+    <div className={"hmp-overlay" + (props.games ? " hmp-overlay--games" : "")} onClick={props.onClose}>
+      <motion.div className="hmp-backdrop" aria-hidden="true"
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        transition={{ duration: reducedMotion ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }} />
       <motion.div
-        initial={reducedMotion ? false : { opacity: 0, y: 28, scale: 0.96 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: reducedMotion ? 0 : 18, scale: reducedMotion ? 1 : 0.975 }}
+        initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: reducedMotion ? 0 : 8 }}
         transition={{ duration: reducedMotion ? 0 : 0.42, ease: [0.22, 1, 0.36, 1] }}
         ref={dialogRef}
         className={"hmp-card" + (props.games ? " hmp-card--games" : "")}
@@ -107,7 +109,7 @@ function PickerShell(props) {
         </div>
         {props.children}
       </motion.div>
-    </motion.div>
+    </div>
   );
 }
 

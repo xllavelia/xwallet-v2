@@ -30,13 +30,18 @@ const SendCheck = () => {
   var [copied, setCopied] = useState(false);
 
   useEffect(function () {
-    if (!transferId) {
+    const controller = new AbortController();
+    setDetail(null);
+    setErrorMsg(null);
+    setCopied(false);
+    if (transferId == null || transferId === "") {
       setErrorMsg("No transfer specified");
       return;
     }
-    authFetch("/transfers/detail?id=" + transferId)
-      .then(setDetail)
-      .catch(function (err) { setErrorMsg(err.message); });
+    authFetch("/transfers/detail?id=" + encodeURIComponent(String(transferId)), { signal: controller.signal })
+      .then(function (value) { if (!controller.signal.aborted) setDetail(value); })
+      .catch(function (err) { if (!controller.signal.aborted) setErrorMsg(err.message || "Could not load receipt. Please try again."); });
+    return function () { controller.abort(); };
   }, [transferId]);
 
   function handleClose() { navigate(-1); }
@@ -62,7 +67,7 @@ const SendCheck = () => {
   }
 
   if (!detail) {
-    return <div className="SendCheckContent"></div>;
+    return <div className="SendCheckContent"><div className="sc-error" role="status">Loading receipt…</div></div>;
   }
 
   var isSend = detail.direction === "send";

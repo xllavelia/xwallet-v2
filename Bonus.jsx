@@ -9,7 +9,7 @@ import {
   devResetVouchers,
 } from "./useVouchers";
 import { useWalletBalance } from "./useWallet";
-import { div, h1 } from "framer-motion/client";
+import { useAuthStatus } from "./AuthStatusContext";
 
 function GemIcon() {
   return (
@@ -97,6 +97,7 @@ function formatCountdown(totalSeconds) {
 const Bonus = () => {
   var { vouchers, refresh } = useVouchers();
   var { wallet } = useWalletBalance();
+  const { reducedMotion } = useAuthStatus();
   const navigate = useNavigate();
 
   var TOTAL_SLOTS =
@@ -172,7 +173,7 @@ const Bonus = () => {
 
     el.scrollTo({
       left: safeIndex * el.clientWidth,
-      behavior: "smooth",
+      behavior: reducedMotion ? "auto" : "smooth",
     });
   }
 
@@ -285,7 +286,7 @@ const Bonus = () => {
         })}
       </div>
 
-      {burstKey > 0 && (
+      {burstKey > 0 && !reducedMotion && (
         <div className="vch-burst-fx" key={burstKey}></div>
       )}
 
@@ -649,9 +650,7 @@ const Bonus = () => {
               {slots.map(function (voucher, idx) {
                 if (!voucher) return null;
 
-                // IMPORTANT:
-                // isTimed must be calculated for every voucher
-                // before timing/panel logic is used.
+                // Тип рассчитывается для каждого ваучера до таймера и панели.
                 var isTimed = isTimedVoucher(voucher);
                 var isCustom = isCustomVoucher(voucher);
                 var isCredit = !isTimed && !isCustom;
@@ -669,10 +668,9 @@ const Bonus = () => {
 
                 var panelStyle = {
                   opacity: opacity,
-                  transform:
-                    "translateY(" +
-                    (1 - opacity) * 10 +
-                    "px)",
+                  transform: reducedMotion
+                    ? "none"
+                    : "translateY(" + (1 - opacity) * 10 + "px)",
                   pointerEvents: isNear ? "auto" : "none",
                   zIndex: isNear ? 2 : 1,
                 };
@@ -684,6 +682,8 @@ const Bonus = () => {
                   <div
                     className="vch-info-panel"
                     style={panelStyle}
+                    aria-hidden={!isNear}
+                    inert={!isNear}
                     key={voucher.id}
                   >
                     
@@ -859,7 +859,7 @@ const Bonus = () => {
 
                             <p className="doc-text">
                               {isCustom
-                                ? "One-time card voucher. Applied automatically when you buy or create a custom card design."
+                                ? "One-time card voucher. Select it when applying a custom card design."
                                 : isTimed
                                   ? "This voucher reduces trading commission. Applied automatically to all pairs while active."
                                   : "One-time credit voucher. Claiming it instantly adds the amount to your balance and removes this ticket."}

@@ -1,409 +1,316 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { useAccountMotion } from "./HomeCardFocus";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useAuthStatus } from "./AuthStatusContext";
 import { useHomeAccounts, accountUsd, setMainDesign } from "./useHomeAccounts";
 import { openAccount, setCardDesign, chargeCustomDesign, topUpCard, withdrawFromCard, selectActiveCard, closeAccount } from "./useBankCards";
 import { usePlayerProfile } from "./usePlayerProfile";
+import { useAccount } from "./useAccount";
+import { useCard } from "./useCard";
 import { useVouchers } from "./useVouchers";
-import { useNftState } from "./useNft";
-import { AccountArt, BASE_DESIGNS, cardPalette } from "./bankCardVisuals";
+import { AccountArt, BASE_DESIGNS, CARD_COLORS, openedLabel } from "./bankCardVisuals";
 import { DesignSheet, CustomSheet } from "./CardDesigner";
-
-function AccountActionIcon({ kind }) {
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {kind === "add" && <path d="M12 5v14M5 12h14" />}
-    {kind === "wallet" && <><rect x="3" y="5" width="18" height="15" rx="4" /><path d="M3 9h18M17 14h4M7 5V3h10" /></>}
-    {kind === "payments" && <><rect x="3" y="4" width="18" height="16" rx="4" /><path d="m8 12 3 3 5-6" /></>}
-    {kind === "close" && <><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 10v6M14 10v6" /></>}
-    {kind === "palette" && <><path d="M12 3.5a8.5 8.5 0 1 0 0 17h1.6a1.8 1.8 0 0 0 0-3.6h-.8a1.9 1.9 0 0 1 0-3.8H17c3.4 0 3.9-9.6-5-9.6Z" /><circle cx="8" cy="9" r=".8" /><circle cx="11" cy="6.5" r=".8" /><circle cx="14.5" cy="7.5" r=".8" /></>}
-  </svg>;
-}
+import { Icon } from "./icons";
 
 function designOf(account) {
-  return { designId: account?.designId || 0, designKey: account?.designKey || "", custom: account?.custom || null };
+  if (account?.custom?.designKey || account?.custom?.photo) return { custom: account.custom };
+  if (account?.designKey) return { designKey: account.designKey };
+  return { designId: account?.designId || 0 };
 }
-
-// Один выбор перекрывает предыдущий: базовый дизайн, ключ каталога или кастом.
-function mainChoice(design) {
-  if (design.custom !== undefined) return { designId: 0, designKey: "", custom: design.custom };
-  if (design.designKey) return { designId: 0, designKey: design.designKey, custom: null };
-  return { designId: Number(design.designId) || 0, designKey: "", custom: null };
+function isLightDesign(design) {
+  if (design.custom?.photo) return false;
+  const key = design.custom?.designKey || design.designKey;
+  if (!key) return design.designId === 1 || design.designId === 2;
+  const bg = CARD_COLORS[key]?.[0] || "";
+  if (!bg.startsWith("#")) return false;
+  const value = parseInt(bg.slice(1), 16);
+  return ((value >> 16 & 255) * .299 + (value >> 8 & 255) * .587 + (value & 255) * .114) > 150;
 }
-
+function CompactCardInfo({ design, owner, opened, title, balance, cardType, cardLast4, flipped, setFlipped, bankAccount, walletAccount, moduleLabel, busy, loading, isActive, reducedMotion, onDeposit, onWithdraw, onActivate, onOpenModule, onDesign, error, message }) {
+  const actions = [];
+  if (bankAccount) {
+    actions.push({ icon: "plus", label: "Add money", onClick: onDeposit, disabled: busy });
+    actions.push({ icon: "arrow-up", label: "Transfer", onClick: onWithdraw, disabled: busy });
+  }
+  if (bankAccount || walletAccount) {
+    actions.push({ icon: isActive ? "check" : "star", label: "Set as main", onClick: onActivate, disabled: busy || loading || isActive, primary: !isActive });
+  } else {
+    actions.push({ icon: "arrow", label: "Open " + moduleLabel, onClick: onOpenModule, disabled: busy, primary: true });
+  }
+  actions.push({ icon: "palette", label: "Design", onClick: onDesign, disabled: busy || loading });
+  return <div className="xcd3-scene">
+    <h1 id="xcd-title" className="xcd3-sr">{title}</h1>
+    <motion.div className="xcd3-stage"
+      initial={reducedMotion ? false : { opacity: 0, y: 82, scale: .82, rotateX: 26, rotateZ: -1.4 }}
+      animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0, rotateZ: 0 }}
+      exit={reducedMotion ? undefined : { opacity: 0, y: 28, scale: .94, transition: { duration: 0.24, ease: [0.4, 0, 1, 1] } }}
+      transition={{ duration: reducedMotion ? 0 : 0.86, ease: [0.16, 1, 0.3, 1] }}>
+      <motion.div className="xcd3-card" animate={{ rotateY: flipped ? 180 : 0 }}
+        transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 100, damping: 14, mass: 1 }}>
+        <div className="xcd3-face xcd3-front" inert={flipped || undefined}>
+          <button type="button" className="xcd3-front-tap" onClick={() => setFlipped(true)} aria-label="Show card details">
+            <AccountArt {...design} owner={owner} opened={opened} className="xcd3-art" />
+          </button>
+        </div>
+        <div className="xcd3-face xcd3-back" inert={!flipped || undefined} onClick={() => setFlipped(false)}>
+          <span className="xcd3-stripe" aria-hidden="true" />
+          <div className="xcd3-brand">XAVERO</div>
+          <div className="xcd3-balance"><small>Balance</small><strong>{balance}</strong></div>
+          <dl className="xcd3-rows">
+            <div><dt>Card type</dt><dd>{cardType}</dd></div>
+            {cardLast4 && <div><dt>Card number</dt><dd>•••• {cardLast4}</dd></div>}
+            <div><dt>Cardholder</dt><dd>{owner}</dd></div>
+            <div><dt>Opened</dt><dd>{openedLabel(opened)}</dd></div>
+          </dl>
+          <div className={"xcd3-actions" + (actions.length > 2 ? " is-many" : "")} onClick={event => event.stopPropagation()}>
+            {actions.map(action => <button key={action.label} type="button" className={"xcd3-act" + (action.primary ? " is-primary" : "")} onClick={action.onClick} disabled={action.disabled}><Icon name={action.icon} /><span>{action.label}</span></button>)}
+          </div>
+          <button type="button" className="xcd3-flip xcd3-flip-back" onClick={event => { event.stopPropagation(); setFlipped(false); }} aria-label="Show card design"><Icon name="refresh" /></button>
+        </div>
+      </motion.div>
+    </motion.div>
+    <motion.p className="xcd3-hint"
+      initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: reducedMotion ? 0 : 0.45, delay: reducedMotion ? 0 : 0.34, ease: [0.22, 1, 0.36, 1] }}>Tap the card to flip · Tap outside to close</motion.p>
+    {error && <p className="xcd-error xcd3-line" role="alert">{error}</p>}
+    {message && <p className="xcd-success xcd3-line" role="status">{message}</p>}
+  </div>;
+}
 function BalanceCard() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const originRef = useRef(location.state?.accountOrigin);
-  const pageRef = useRef(null);
-  const cardRef = useRef(null);
-  const { phase, exit } = useAccountMotion(pageRef, cardRef, originRef.current);
-  const leaving = phase === "closing";
   const [params] = useSearchParams();
-  const { accounts, bank, wallet, canOpen } = useHomeAccounts();
+  const { reducedMotion } = useAuthStatus();
+  const { accounts, bank, wallet, refreshWallet, canOpen } = useHomeAccounts();
   const profile = usePlayerProfile();
+  const { account: authAccount } = useAccount();
+  const { card: mainCard } = useCard();
   const { vouchers, refresh: refreshVouchers } = useVouchers();
-  const nft = useNftState();
-  const nfts = nft.state?.items || [];
-  const [panel, setPanel] = useState(params.get("open") === "1" ? "open" : "detail");
+  const creating = params.get("open") === "1";
+  const param = params.get("account") || "wallet";
+  const selectedKey = /^\d+$/.test(param) ? "account-" + param : param;
+  const selected = accounts.find(item => item.key === selectedKey);
+  const bankAccount = selected?.key.startsWith("account-");
+  const owner = profile.data?.profile?.username || authAccount?.username || "xavero member";
+  const opened = creating ? new Date().toISOString() : selected?.openedAt || authAccount?.createdAt || profile.data?.profile?.createdAt || selected?.opened;
+  const isAdmin = Boolean(profile.data?.profile?.isAdmin);
+  const catalog = (profile.data?.catalog || []).filter(item => item.kind === "card" && (!item.adminOnly || isAdmin));
+  const lavxBalance = Number(profile.data?.lavxBalance || 0);
+  const [screen, setScreen] = useState(creating ? "create" : "detail");
+  const [direction, setDirection] = useState(1);
+  const [visible, setVisible] = useState(true);
   const [name, setName] = useState("");
   const [choice, setChoice] = useState({ designId: 0 });
-  const [sheet, setSheet] = useState(null);
-  const [buyingId, setBuyingId] = useState("");
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [buyingId, setBuyingId] = useState("");
   const [error, setError] = useState("");
-  const [confirmClose, setConfirmClose] = useState(false);
-  const [designAccountKey, setDesignAccountKey] = useState(null);
+  const [message, setMessage] = useState("");
+  const [fullInfo, setFullInfo] = useState(() => localStorage.getItem("xw-full-card-info") === "1");
+  const [flipped, setFlipped] = useState(false);
   const busyRef = useRef(false);
-  const closeRef = useRef(false);
-
-  const catalog = (profile.data?.catalog || []).filter((item) => item.kind === "card" && (!item.adminOnly || profile.data?.profile?.isAdmin));
-  const isAdmin = Boolean(profile.data?.profile?.isAdmin);
-  const owner = profile.data?.profile?.username || "xlavelia";
-  const lavxBalance = Number(profile.data?.lavxBalance || 0);
-
-  const selectedKey = params.get("open") === "1" ? null : !params.has("account") || params.get("account") === "wallet" ? "wallet" : "account-" + params.get("account");
-  const visibleAccounts = bank.isLoading && originRef.current?.accounts ? originRef.current.accounts : accounts;
-  const selected = visibleAccounts.find((account) => account.key === selectedKey);
-  const mainAccounts = visibleAccounts.filter((account) => !account.key.startsWith("account-"));
-  const spaceAccounts = visibleAccounts.filter((account) => account.key.startsWith("account-"));
-  const detailDesign = panel === "open" ? choice : designOf(selected || originRef.current?.account);
-  const designAccount = visibleAccounts.find(account => account.key === designAccountKey) || selected;
-  const editingMain = Boolean(designAccount && !designAccount.key.startsWith("account-"));
-  const sheetDesign = panel === "open" ? choice : designOf(designAccount || originRef.current?.account);
-  const detailPalette = cardPalette(detailDesign);
-  const cashBalance = visibleAccounts.filter((account) => account.glass).reduce((sum, account) => sum + Number(account.balance || 0), 0);
-  const isBankCard = Boolean(selected && selected.key.startsWith("account-"));
-  const detailNft = detailDesign.custom?.nft || null;
-  const detailName = detailNft
-    ? detailNft.name || "NFT card"
-    : detailDesign.custom
-      ? "Custom card"
-      : detailDesign.designKey
-        ? (catalog.find((item) => item.id === detailDesign.designKey)?.name || "Card design")
-        : BASE_DESIGNS[detailDesign.designId]?.name || "Cloud";
+  const closingRef = useRef(false);
+  const destination = useRef("/");
+  const shellRef = useRef(null);
+  const scrollRef = useRef(null);
+  const focusRef = useRef(document.activeElement);
+  const design = creating ? choice : designOf(selected);
+  const baseScreen = creating ? "create" : "detail";
+  const title = { detail: selected?.label || "Card information", create: "Open an account", design: "Card design", custom: "Make it yours", deposit: "Add money", withdraw: "Move to Wallet", close: "Close account" }[screen];
+  const designName = design.custom?.photo ? "Personal photo" : catalog.find(item => item.id === (design.custom?.designKey || design.designKey))?.name || BASE_DESIGNS[design.designId || 0]?.name;
+  const detailTitle = selected?.key === "wallet" ? "Main account" : selected?.label || "Card";
+  const cardNumber = bankAccount ? selected?.number : selected?.key === "wallet" ? mainCard.cardNumber : "";
+  const cardLast4 = (cardNumber || "").slice(-4);
+  const validThru = selected?.key === "wallet" ? mainCard.validThru : "";
+  const change = selected?.badge || "";
+  const changeUp = /^\+\$?[1-9]/.test(change.replace(/,/g, ""));
+  const art = <AccountArt {...design} owner={owner} opened={opened} className="xcd-art" />;
+  const ease = [0.22, 1, 0.36, 1];
+  const compact = !fullInfo && screen === "detail" && Boolean(selected);
+  const cardType = bankAccount ? "USD account" : selected?.key === "wallet" ? "Main account" : (selected?.label || "Card") + " account";
 
   useEffect(() => {
-    setPanel(params.get("open") === "1" ? "open" : "detail");
-    setConfirmClose(false);
-    setAmount("");
-    setError("");
-    setSheet(null);
-    setDesignAccountKey(null);
-    if (params.get("open") === "1") setChoice({ designId: 0 });
-  }, [params]);
+    const sync = () => setFullInfo(localStorage.getItem("xw-full-card-info") === "1");
+    window.addEventListener("xw-preferences-changed", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("xw-preferences-changed", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+  useEffect(() => { setFlipped(false); }, [screen, selectedKey]);
 
-  async function close() {
-    if (busyRef.current || closeRef.current) return;
-    closeRef.current = true;
-    if (await exit()) {
-      navigate("/", { replace: true });
-      requestAnimationFrame(() => {
-        const source = [...document.querySelectorAll("[data-account-key]")].find((element) => element.dataset.accountKey === originRef.current?.key);
-        source?.focus({ preventScroll: true });
-      });
-    }
-  }
-
-  useLayoutEffect(() => { cardRef.current.focus({ preventScroll: true }); }, []);
-
+  useEffect(() => { setScreen(creating ? "create" : "detail"); setDirection(1); setError(""); setAmount(""); }, [creating, selectedKey]);
   useLayoutEffect(() => {
-    function handleKey(event) {
-      if (event.key !== "Escape") return;
-      if (sheet) { setSheet(null); return; }
-      event.preventDefault();
-      close();
-    }
-    document.addEventListener("keydown", handleKey);
-    return () => document.removeEventListener("keydown", handleKey);
-  });
-
-  function show(next) {
-    setError(""); setMessage(""); setAmount(""); setConfirmClose(false);
-    setPanel(next);
+    const root = document.getElementById("root");
+    const wasInert = root?.inert;
+    const overflow = document.body.style.overflow;
+    if (root) root.inert = true;
+    document.body.style.overflow = "hidden";
+    shellRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (root) root.inert = wasInert;
+      document.body.style.overflow = overflow;
+      const source = focusRef.current;
+      requestAnimationFrame(() => {
+        if (source?.isConnected && !source.closest("[inert]")) source.focus({ preventScroll: true });
+      });
+    };
+  }, []);
+  function show(next, dir = 1) { setDirection(dir); setScreen(next); setError(""); setMessage(""); setAmount(""); }
+  function close(path = "/") {
+    if (busyRef.current || closingRef.current) return;
+    closingRef.current = true; destination.current = path; setVisible(false);
   }
-
+  function back() { show(screen === "custom" ? "design" : baseScreen, -1); }
+  useEffect(() => {
+    function keydown(event) {
+      if (closingRef.current) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (busyRef.current) return;
+        if (screen === baseScreen) close(); else back();
+      }
+      if (event.key !== "Tab") return;
+      const items = [...shellRef.current.querySelectorAll("button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex='0']")].filter(item => item.getClientRects().length);
+      const first = items[0], last = items.at(-1);
+      if (!first) { event.preventDefault(); return; }
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === shellRef.current)) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && (document.activeElement === last || document.activeElement === shellRef.current)) { event.preventDefault(); first.focus(); }
+    }
+    document.addEventListener("keydown", keydown);
+    return () => document.removeEventListener("keydown", keydown);
+  });
   async function run(action) {
-    if (busyRef.current || closeRef.current) return false;
+    if (busyRef.current || closingRef.current) return false;
     busyRef.current = true; setBusy(true); setError(""); setMessage("");
     try { await action(); return true; }
-    catch (err) { setError(err.message); return false; }
+    catch (err) { setError(err.message || "Could not complete this action."); return false; }
     finally { busyRef.current = false; setBusy(false); }
   }
-
+  async function saveChoice(next) {
+    if (creating) { setChoice(next); show("create", -1); return; }
+    if (bankAccount) { await setCardDesign(selected.id, next); await bank.refresh(); }
+    else setMainDesign(selected.key, next);
+    show("detail", -1); setMessage("Card design updated.");
+  }
+  function pickDesign(next) { run(() => saveChoice(next)); }
+  function buyDesign(item) {
+    setBuyingId(item.id);
+    run(async () => { await profile.mutate("/profile/purchase", { cosmeticId: item.id }); await saveChoice({ designKey: item.id }); }).finally(() => setBuyingId(""));
+  }
+  function applyCustom(result) {
+    if (creating) { setChoice(result); show("create", -1); return; }
+    run(async () => {
+      if (bankAccount) { await setCardDesign(selected.id, result); await bank.refresh(); }
+      else {
+        const saved = await chargeCustomDesign(result.custom, result.voucherId);
+        setMainDesign(selected.key, { custom: saved.custom });
+      }
+      await profile.refresh(); refreshVouchers(); show("detail", -1); setMessage("Card design updated.");
+    });
+  }
+  function activate() {
+    run(async () => { await selectActiveCard(bankAccount ? selected.id : 0); await bank.refresh(); setMessage("Payment account updated."); });
+  }
   function submitOpening(event) {
     event.preventDefault();
     run(async () => {
       const trimmed = name.trim();
       if (!trimmed || [...trimmed].length > 32) throw new Error("Enter an account name of 1–32 characters.");
       if (!canOpen) throw new Error("You can open up to five additional accounts.");
-      const account = await openAccount(trimmed, choice);
-      await bank.refresh();
-      profile.refresh();
+      const created = await openAccount(trimmed, choice);
+      await bank.refresh(); await profile.refresh(); refreshVouchers();
       setName(""); setChoice({ designId: 0 });
-      navigate("/balancecard?account=" + account.id, { replace: true });
-      setMessage("Your account is ready.");
+      navigate("/balancecard?account=" + created.id, { replace: true });
+      show("detail"); setMessage("Your account is ready.");
     });
   }
-
   function submitAmount(event) {
     event.preventDefault();
     run(async () => {
       const value = Number(amount);
       if (!/^\d+(\.\d{1,2})?$/.test(amount) || !Number.isFinite(value) || value <= 0) throw new Error("Enter a positive amount with up to two decimal places.");
-      if (panel === "deposit") await topUpCard(selected.id, value);
-      else await withdrawFromCard(selected.id, value);
-      await bank.refresh();
-      setAmount(""); setPanel("detail"); setMessage("Balance updated.");
+      if (screen === "deposit") await topUpCard(selected.id, value); else await withdrawFromCard(selected.id, value);
+      await bank.refresh(); await refreshWallet(); show("detail", -1); setMessage("Balance updated.");
     });
   }
-
-  function activate(account) {
-    run(async () => {
-      await selectActiveCard(account.primary ? 0 : account.id);
-      await bank.refresh(); setMessage("Payment account updated.");
-    });
-  }
-
   async function submitClose() {
-    const closed = await run(async () => {
-      await closeAccount(selected.id);
-      await bank.refresh();
-    });
-    if (closed) close();
+    if (await run(async () => { await closeAccount(selected.id); await bank.refresh(); })) close();
   }
-
-  // Выбор дизайна: при открытии счёта копим выбор, у существующей карты сразу сохраняем.
-  async function applyChoice(next) {
-    if (panel === "open") {
-      // Скин NFT, ключ каталога и кастом взаимоисключающие: новый выбор заменяет прежний целиком.
-      setChoice(next);
-      setSheet(null);
-      return;
-    }
-    if (editingMain) {
-      setMainDesign(designAccount.key, mainChoice(next));
-      setSheet(null);
-      setMessage("Card design updated.");
-      return;
-    }
-    await setCardDesign(designAccount.id, next);
-    await bank.refresh();
-    setSheet(null);
-    setMessage("Card design updated.");
-  }
-
-  function pickDesign(next) {
-    if (panel === "open" || editingMain) { applyChoice(next); return; }
-    run(() => applyChoice(next));
-  }
-
-  function buyDesign(item) {
-    setBuyingId(item.id);
-    run(async () => {
-      await profile.mutate("/profile/purchase", { cosmeticId: item.id });
-      await applyChoice({ designKey: item.id });
-      setMessage(item.name + " unlocked.");
-    }).finally(() => setBuyingId(""));
-  }
-
-  function applyCustom(result) {
-    if (panel === "open") {
-      setChoice({ custom: result.custom, voucherId: result.voucherId });
-      setSheet(null);
-      return;
-    }
-    if (editingMain) {
-      run(async () => {
-        // У Main нет карточки на сервере: оплачиваем кастом отдельно, оформление храним локально.
-        if (!isAdmin || result.voucherId > 0) await chargeCustomDesign(result.voucherId);
-        setMainDesign(designAccount.key, mainChoice({ custom: result.custom }));
-        await profile.refresh();
-        refreshVouchers();
-        setSheet(null);
-        setMessage("Card design updated.");
-      });
-      return;
-    }
-    run(async () => {
-      await setCardDesign(designAccount.id, { custom: result.custom, voucherId: result.voucherId });
-      await bank.refresh();
-      await profile.refresh();
-      refreshVouchers();
-      setSheet(null);
-      setMessage("Card design updated.");
-    });
-  }
-
-  function showDesign(account = selected) {
-    setDesignAccountKey(account?.key || null);
-    setSheet("design");
-  }
-
-  function renderRow(account) {
-    const isCurrent = account.key === selectedKey;
-    const art = <AccountArt designId={account.designId} designKey={account.designKey} custom={account.custom} opened={account.opened || account.openedAt} className="xac-thumb" compact />;
-    const content = <>
-      <span className="xac-row-info"><b>{account.label}</b><small>{account.sub}</small></span>
-      <span className="xac-row-end"><b>{account.value}</b>{account.isActive && <small>Payment account</small>}</span>
-      {!isCurrent && <span className="xac-chevron">›</span>}
-    </>;
-    const navigateToAccount = () => { setMessage(""); navigate(account.path, { replace: account.glass, state: account.glass ? location.state : null }); };
-    if (selectedKey === "wallet") {
-      return <div className={"xac-surface xac-row" + (isCurrent ? " is-current" : "")} key={account.key} aria-current={isCurrent ? "true" : undefined}>
-        <button type="button" className="xac-main-design" disabled={busy || phase !== "idle"} onClick={() => showDesign(account)} aria-label={"Customize " + account.label + " card"}>
-          {art}<AccountActionIcon kind="palette" />
-        </button>
-        {isCurrent ? <div className="xac-main-open">{content}</div> : <button type="button" className="xac-main-open" disabled={busy || phase !== "idle"} onClick={navigateToAccount}>{content}</button>}
-      </div>;
-    }
-    if (isCurrent) {
-      return <div className="xac-surface xac-row is-current" key={account.key} aria-current="true">{art}{content}</div>;
-    }
-    return <button type="button" className="xac-surface xac-row" key={account.key} disabled={busy || phase !== "idle"} onClick={navigateToAccount}>{art}{content}</button>;
-  }
-
-  return (
-    <main ref={pageRef} className={"xac-page is-" + phase} aria-label={panel === "open" ? "Open an account" : (selected?.label || "Account") + " details"}
-      style={{ "--xac-accent": detailPalette.left, "--xac-ink": detailPalette.ink }}>
-      <div className="xac-page-bg" aria-hidden="true" />
-
-      <div className="xac-page-scroll">
-        <button ref={cardRef} type="button" className="xac-hero-card" onClick={close} disabled={busy || leaving} aria-label="Return to Home">
-          <span className="xac-card-turn">
-            <span className="xac-card-face">
-              <AccountArt
-                designId={originRef.current?.key && originRef.current.key !== selectedKey ? originRef.current.account.designId : detailDesign.designId}
-                designKey={originRef.current?.key && originRef.current.key !== selectedKey ? originRef.current.account.designKey : detailDesign.designKey}
-                custom={originRef.current?.key && originRef.current.key !== selectedKey ? originRef.current.account.custom : detailDesign.custom}
-                opened={originRef.current?.key && originRef.current.key !== selectedKey ? originRef.current.account.opened || originRef.current.account.openedAt : panel === "open" ? new Date().toISOString() : selected?.opened || selected?.openedAt}
-                owner={owner}
-                className="xac-art"
-                compact={originRef.current?.compact}
-              />
-            </span>
-            <span className="xac-card-face xac-card-back">
-              <AccountArt designId={detailDesign.designId} designKey={detailDesign.designKey} custom={detailDesign.custom}
-                opened={panel === "open" ? new Date().toISOString() : selected?.opened || selected?.openedAt} owner={owner} className="xac-art" />
-            </span>
-          </span>
-        </button>
-        <div className="xac-body">
-        {panel !== "detail" && <button type="button" className="xac-back" onClick={() => panel === "open" ? close() : show("detail")} disabled={busy || leaving}>{panel === "open" ? "Cancel" : "Account"}</button>}
-        {error && <p className="xac-error" role="alert">{error}</p>}
-        {message && <p className="xac-message" role="status">{message}</p>}
-        {bank.isLoading && !selected && <div className="xac-loading" role="status">Loading accounts…</div>}
-        {bank.error && <div className="xac-error" role="alert">{bank.error}<button type="button" onClick={bank.refresh}>Try again</button></div>}
-
-        {!bank.isLoading && panel === "open" && <>
-          {canOpen ? <form className="xac-form" onSubmit={submitOpening}>
-            <div className="xac-surface xac-summary">
-              <span>Your new space</span>
-              <strong>{name.trim() || "Unnamed account"}</strong>
-              <span>USD account · No opening charge · Starts at $0.00</span>
-            </div>
-            <label className="xac-field">Account name<input name="accountName" value={name} onChange={(event) => setName(event.target.value)} placeholder="Travel, Everyday, Future…" maxLength={64} required autoComplete="off" disabled={busy} /></label>
-
-            <div className="xac-surface xac-design-pick">
-              <span className="xac-card-designs-label">Card design</span>
-              <button type="button" className="xac-design-row" onClick={() => showDesign()} disabled={busy}>
-                <span className="xac-design-row-art"><AccountArt designId={choice.designId} designKey={choice.designKey} custom={choice.custom} compact /></span>
-                <span className="xac-design-row-copy"><b>{choice.custom?.nft ? choice.custom.nft.name : choice.custom ? "Custom card" : choice.designKey ? (catalog.find((item) => item.id === choice.designKey)?.name || "Card design") : BASE_DESIGNS[choice.designId]?.name || "Cloud"}</b><small>Change</small></span>
-                <span className="xac-chevron">›</span>
-              </button>
-            </div>
-
-            <button className="xac-primary" type="submit" disabled={busy || leaving || !name.trim()}>{busy ? "Opening…" : "Open account"}<span></span></button>
-          </form> : <div className="xac-surface xac-empty">You can open up to five additional accounts.</div>}
-        </>}
-
-        {panel === "detail" && selected && <>
-          <div className="xac-detail" key={selectedKey}>
-            <div className="xac-surface xac-summary">
-              <span>Available across cash accounts</span>
-              <strong>{accountUsd(cashBalance)}</strong>
-              <span>{spaceAccounts.length} / 5 additional accounts</span>
-            </div>
-
-            {selected.key === "wallet" && <button type="button" className="xac-secondary xac-wallet-payment" disabled={busy || bank.isLoading || phase !== "idle" || selected.isActive} onClick={() => activate(selected)}><AccountActionIcon kind="payments" />{selected.isActive ? "Selected for payments" : "Use for payments"}</button>}
-
-            {(isBankCard || selected.key === "wallet") && <button type="button" className="xac-surface xac-design-pick" onClick={() => showDesign()} disabled={busy || phase !== "idle"}>
-              <span className="xac-design-row-art"><AccountArt designId={detailDesign.designId} designKey={detailDesign.designKey} custom={detailDesign.custom} compact /></span>
-              <span className="xac-design-row-copy"><b>{detailName}</b><small>Basic, Battle Pass, NFT or your own</small></span>
-              <span className="xac-chevron">›</span>
-            </button>}
-
-            {selected.key !== "wallet" && <>
-              <div className="xac-actions">
-                <button type="button" className="xac-surface xac-action" disabled={busy || bank.isLoading || phase !== "idle"} onClick={() => show("deposit")}><AccountActionIcon kind="add" /><span><b>Add money</b><small>From Wallet</small></span></button>
-                <button type="button" className="xac-surface xac-action" disabled={busy || bank.isLoading || phase !== "idle"} onClick={() => show("withdraw")}><AccountActionIcon kind="wallet" /><span><b>To Wallet</b><small>Move money</small></span></button>
-                <button type="button" className="xac-surface xac-action" disabled={busy || bank.isLoading || phase !== "idle" || selected.isActive} onClick={() => activate(selected)}><AccountActionIcon kind="payments" /><span><b>{selected.isActive ? "Selected" : "Use for"}</b><small>Payments</small></span></button>
-                <button type="button" className="xac-surface xac-action xac-action--danger" disabled={busy || bank.isLoading || phase !== "idle"} onClick={() => setConfirmClose(true)}><AccountActionIcon kind="close" /><span><b>Close</b><small>This account</small></span></button>
-              </div>
-              {confirmClose && <div className="xac-surface xac-close-zone">
-                <p className="xac-close-note">Closing removes this account forever. Withdraw the balance first.</p>
-                <div className="xac-close-row">
-                  <button type="button" className="xac-secondary" disabled={busy} onClick={() => setConfirmClose(false)}>Keep it</button>
-                  <button type="button" className="xac-danger" disabled={busy} onClick={submitClose}>{busy ? "Closing…" : "Close forever"}</button>
+  const screenVariants = {
+    enter: value => ({ opacity: 0, x: reducedMotion ? 0 : 6 * value }),
+    center: { opacity: 1, x: 0, transition: { duration: reducedMotion ? 0 : 0.28, ease } },
+    exit: { opacity: 0, transition: { duration: reducedMotion ? 0 : 0.12, ease } }
+  };
+  const hero = (small) => <div className={"xcd-hero" + (small ? " xcd-hero--small" : "")}>
+    {/* <div className="xcd-hero-art">{art}</div> */}
+  </div>;
+  return createPortal(<AnimatePresence onExitComplete={() => navigate(destination.current, { replace: true })}>
+    {visible && <div key="card-overlay" className="xcd-overlay">
+      <motion.div className={"xcd-ambient" + (isLightDesign(design) ? " is-light" : "") + (compact ? " is-compact" : "")} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : 0.5, ease }}>
+        <AccountArt {...design} owner={owner} opened={opened} className="xcd-ambient-art" preserveAspectRatio="xMidYMid slice" />
+      </motion.div>
+      <motion.div className={"xcd-backdrop" + (compact ? " is-card" : "")} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : 0.34, ease }} onClick={() => close()} />
+      <motion.section ref={shellRef} className={"xcd-shell" + (compact ? " xcd-shell--card" : "")} role="dialog" aria-modal="true" aria-labelledby="xcd-title" aria-busy={busy} tabIndex={-1}
+        initial={{ opacity: 0, y: reducedMotion ? 0 : 18, scale: reducedMotion ? 1 : 0.965 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: reducedMotion ? 0 : 10, scale: reducedMotion ? 1 : 0.985, transition: { duration: reducedMotion ? 0 : 0.24, ease } }}
+        transition={{ duration: reducedMotion ? 0 : 0.52, ease: [0.16, 1, 0.3, 1], opacity: { duration: reducedMotion ? 0 : 0.2, ease } }}>
+        {compact ? <CompactCardInfo design={design} owner={owner} opened={opened} title={detailTitle} balance={accountUsd(selected.balance)} cardType={cardType} cardLast4={cardLast4} flipped={flipped} setFlipped={setFlipped} bankAccount={bankAccount} walletAccount={selected.key === "wallet"} moduleLabel={selected.label} busy={busy} loading={profile.loading} isActive={Boolean(selected.isActive)} reducedMotion={reducedMotion} onDeposit={() => show("deposit")} onWithdraw={() => show("withdraw")} onActivate={activate} onOpenModule={() => close(selected.path)} onDesign={() => show("design")} error={error} message={message} /> : <>
+        <header className="xcd-header">
+          {screen !== baseScreen ? <button type="button" className="xcd-icon-btn" onClick={back} disabled={busy} aria-label="Back"><Icon name="back" /></button> : screen !== "detail" ? <span className="xcd-header-mark"><Icon name="card" /></span> : null}
+          <div className={"xcd-headings" + (screen === "detail" ? " xcd-headings--detail" : "")}>
+            {screen === "detail" ? <h1 id="xcd-title">{detailTitle}</h1> : <><small>XAVERO / {creating ? "NEW ACCOUNT" : "YOUR CARD"}</small><h1 id="xcd-title">{title}</h1></>}
+          </div>
+          {screen === "detail" && cardLast4 && <span className="xcd-number-pill">•••• {cardLast4}</span>}
+          <button type="button" className="xcd-icon-btn" onClick={() => close()} disabled={busy} aria-label="Close card information"><Icon name="close" /></button>
+        </header>
+        <div className="xcd-scroll" ref={scrollRef}>
+          {error && <p className="xcd-error" role="alert">{error}</p>}{message && <p className="xcd-success" role="status">{message}</p>}
+          {bank.error && <p className="xcd-error" role="alert">{bank.error}<button type="button" onClick={bank.refresh}>Try again</button></p>}
+          <AnimatePresence mode="wait" initial={false} custom={direction} onExitComplete={() => scrollRef.current?.scrollTo({ top: 0 })}>
+            <motion.div key={screen + selectedKey} className="xcd-screen" custom={direction} variants={screenVariants} initial="enter" animate="center" exit="exit">
+              {screen === "detail" && (selected ? <>
+                {hero(true)}
+                <div className="xcd-balance"><p>{accountUsd(selected.balance)}</p><span className={"xcd-change" + (changeUp ? " is-up" : "")}>{change || selected.sub}</span></div>
+                <div className="xcd-quick">
+                  {selected.glass ? <>
+                    {!bankAccount && canOpen && <button type="button" className="xcd-quick-btn" disabled={busy} onClick={() => navigate("/balancecard?open=1", { replace: true })}><span className="xcd-quick-ico"><Icon name="plus" /></span><b></b></button>}
+                    {bankAccount && <button type="button" className="xcd-quick-btn" disabled={busy} onClick={() => show("deposit")}><span className="xcd-quick-ico"><Icon name="plus" /></span><b></b></button>}
+                    {bankAccount && <button type="button" className="xcd-quick-btn" disabled={busy} onClick={() => show("withdraw")}><span className="xcd-quick-ico"><Icon name="arrow-up" /></span><b></b></button>}
+                    {!bankAccount && <button type="button" className="xcd-quick-btn" disabled={busy} onClick={() => close("/send")}><span className="xcd-quick-ico"><Icon name="send" /></span><b></b></button>}
+                    <button type="button" className={"xcd-quick-btn" + (selected.isActive ? " is-current" : "")} onClick={activate} disabled={busy || bank.isLoading || selected.isActive}><span className="xcd-quick-ico"><Icon name={selected.isActive ? "check" : "star"} /></span><b>{selected.isActive ? "" : ""}</b></button>
+                    <button type="button" className="xcd-quick-btn" onClick={() => show("design")} disabled={busy || profile.loading} aria-label="Change design"><span className="xcd-quick-ico"><Icon name="palette" /></span><b></b></button>
+                  </> : <>
+                    <button type="button" className="xcd-quick-btn is-accent" onClick={() => close(selected.path)} disabled={busy}><span className="xcd-quick-ico"><Icon name="arrow" /></span><b>Open {selected.label}</b></button>
+                    <button type="button" className="xcd-quick-btn" onClick={() => show("design")} disabled={busy || profile.loading} aria-label="Change design"><span className="xcd-quick-ico"><Icon name="palette" /></span><b>Design</b></button>
+                  </>}
                 </div>
-              </div>}
-            </>}
+                {selected.key === "wallet" && <div className="xcd-account-list">{accounts.filter(item => item.key !== "wallet").map(item => <button key={item.key} type="button" disabled={busy} onClick={() => { navigate("/balancecard?account=" + (item.id || item.key), { replace: true }); setMessage(""); }}><AccountArt {...designOf(item)} owner={owner} opened={item.openedAt || opened} className="xcd-thumb" /><span className="xcd-text"><b>{item.label}</b><small>{item.sub}</small></span><Icon name="chevron" /></button>)}{canOpen && <button type="button" className="xcd-add-account" disabled={busy} onClick={() => navigate("/balancecard?open=1", { replace: true })}><span className="xcd-ico"><Icon name="plus" /></span><b>Open an account</b></button>}</div>}
 
-            <div className="xac-section-heading"><h2>{selected.key === "wallet" ? "Main accounts" : "Your spaces"}</h2><span>{selected.key === "wallet" ? "" : spaceAccounts.length + " / 5"}</span></div>
-            <div className="xac-list">
-              {(selected.key === "wallet" ? mainAccounts : spaceAccounts).map(renderRow)}
-            </div>
-          </div>
-        </>}
-        {!bank.isLoading && panel === "detail" && !selected && !bank.error && <div className="xac-surface xac-empty">This account is not available. Press the card to go back.</div>}
-
-        {!bank.isLoading && ["deposit", "withdraw"].includes(panel) && selected && <>
-          <div className="xac-surface xac-summary">
-            <span>{selected.label}</span>
-            <strong>{selected.value}</strong>
-            <span>{selected.primary ? "Main account" : "USD account"}</span>
-          </div>
-          <form className="xac-form" onSubmit={submitAmount}>
-            <label className="xac-field">{panel === "deposit" ? "Move from Wallet" : "Move to Wallet"}<input type="text" inputMode="decimal" name="amount" placeholder="0.00" value={amount} onChange={(event) => setAmount(event.target.value)} required disabled={busy} autoFocus /></label>
-            <p className="xac-form-note">Available {accountUsd(panel === "deposit" ? wallet.balance : selected.balance)}</p>
-            <button className="xac-primary" type="submit" disabled={busy || leaving || !amount}>{busy ? "Moving…" : "Move money"}<span></span></button>
-            <button className="xac-secondary" type="button" disabled={busy} onClick={() => show("detail")}>Cancel</button>
-          </form>
-        </>}
+                <section className="xcd-info">
+                  <header><h2>Card info</h2><span className="xcd-info-ico"><Icon name="info" /></span></header>
+                  <dl>
+                    <div><dt>Card type</dt><dd>{bankAccount ? "Additional USD account" : selected.key === "wallet" ? "Main account" : selected.label + " account"}</dd></div>
+                    {cardLast4 && <div><dt>Card number</dt><dd>•••• {cardLast4}</dd></div>}
+                    <div><dt>Cardholder</dt><dd>{owner}</dd></div>
+                    <div><dt>Opened</dt><dd>{openedLabel(opened)}</dd></div>
+                  </dl>
+                </section>
+                {bankAccount && <button type="button" className="xcd-close-account" disabled={busy} onClick={() => show("close")}>Close this account</button>}
+              </> : <p className="xcd-note">{bank.isLoading ? "Loading account…" : "This card is not available."}</p>)}
+              {screen === "create" && <>{hero()}<p className="xcd-note xcd-lead">A new USD space for what matters. No opening fee. Starts at $0.00.</p>{bank.isLoading ? <p className="xcd-note">Loading accounts…</p> : canOpen ? <form className="xcd-form" onSubmit={submitOpening}><label className="xcd-field">Account name<input name="accountName" value={name} onChange={e => setName(e.target.value)} maxLength={32} placeholder="Travel, Everyday, Future…" required autoComplete="off" disabled={busy} /></label><button type="button" className="xcd-wide-action" onClick={() => show("design")} disabled={busy || profile.loading}><span className="xcd-ico"><Icon name="palette" /></span><span className="xcd-text"><b>{designName}</b><small>Choose card design</small></span><Icon name="chevron" /></button><button type="submit" className="xcd-primary" disabled={busy || !name.trim()}>{busy ? "Opening…" : "Open account"}</button></form> : <p className="xcd-note">You can open up to five additional accounts.</p>}</>}
+              {screen === "design" && <DesignSheet catalog={catalog} isAdmin={isAdmin} value={design} busy={busy} busyId={buyingId} onPick={pickDesign} onBuy={buyDesign} onCustom={() => show("custom")} owner={owner} opened={opened} />}
+              {screen === "custom" && <CustomSheet initial={design} catalog={catalog} isAdmin={isAdmin} lavxBalance={lavxBalance} vouchers={vouchers} busy={busy} onApply={applyCustom} owner={owner} opened={opened} />}
+              {["deposit", "withdraw"].includes(screen) && bankAccount && <>{hero(true)}<div className="xcd-balance"><small>{selected.label}</small><strong>{accountUsd(selected.balance)}</strong></div><form className="xcd-form" onSubmit={submitAmount}><label className="xcd-field">Amount in USD<span className="xcd-amount"><span aria-hidden="true">$</span><input name="amount" type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" required disabled={busy} /></span></label><p className="xcd-note">Available {accountUsd(screen === "deposit" ? wallet.balance : selected.balance)}</p><button type="submit" className="xcd-primary" disabled={busy || !amount}>{busy ? "Moving…" : "Move money"}</button></form></>}
+              {screen === "close" && bankAccount && <div className="xcd-confirm"><span className="xcd-confirm-mark"><Icon name="trash" /></span><h2>Close {selected.label}?</h2><p>Withdraw the balance before closing. This account cannot be restored.</p><div className="xcd-confirm-actions"><button type="button" className="xcd-wide-action" disabled={busy} onClick={() => show("detail", -1)}><span className="xcd-text"><b>Keep account</b><small>Nothing will change</small></span></button><button type="button" className="xcd-danger" disabled={busy || Number(selected.balance) !== 0} onClick={submitClose}>{busy ? "Closing…" : "Close account"}</button></div>{Number(selected.balance) !== 0 && <p className="xcd-note">Move {accountUsd(selected.balance)} to Wallet first.</p>}</div>}
+            </motion.div>
+          </AnimatePresence>
         </div>
-      </div>
-
-      {sheet === "design" ? (
-        <DesignSheet
-          catalog={catalog}
-          lavxBalance={lavxBalance}
-          isAdmin={isAdmin}
-          value={sheetDesign}
-          nfts={nfts}
-          busyId={buyingId}
-          onClose={() => setSheet(null)}
-          onPick={pickDesign}
-          onBuy={buyDesign}
-          onCustom={() => setSheet("custom")}
-          onNavigate={(path) => navigate(path)}
-        />
-      ) : null}
-
-      {sheet === "custom" ? (
-        <CustomSheet
-          initial={sheetDesign}
-          isAdmin={isAdmin}
-          lavxBalance={lavxBalance}
-          vouchers={vouchers}
-          busy={busy}
-          error={error}
-          onClose={() => setSheet(null)}
-          onApply={applyCustom}
-        />
-      ) : null}
-    </main>
-  );
+        </>}
+      </motion.section>
+    </div>}
+  </AnimatePresence>, document.body);
 }
-
 export default BalanceCard;

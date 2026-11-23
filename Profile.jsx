@@ -8,10 +8,11 @@ import { NftArt, rarityTitle } from "./nftShared";
 import { useNftState } from "./useNft";
 import { IconBack } from "./marketsShared";
 import { LoadingState } from "./LoadingState";
+import { clearHistoryVisibility } from "./HistoryShared";
 
 const FRIEND_LABELS = { none: "Add friend", incoming: "Accept request", outgoing: "Request sent", friend: "Friends" };
 const VIEW_TITLES = { edit: "Edit profile", security: "Password & security", settings: "Settings" };
-const MODAL_TITLES = { photo: "Your new photo", banner: "Your new banner", delete: "Delete account", logout: "Log out?", friend: "Manage friendship", "remove-photo": "Remove photo?", "remove-banner": "Remove banner?", nfts: "NFT showcase" };
+const MODAL_TITLES = { photo: "Your new photo", banner: "Your new banner", delete: "Delete account", logout: "Log out?", friend: "Manage friendship", "remove-photo": "Remove photo?", "remove-banner": "Remove banner?", nfts: "NFT showcase", "clear-history": "Clear history?" };
 
 function Toggle({ checked }) {
   return <span role="switch" aria-checked={checked} className={"pf-switch" + (checked ? " on" : "")} />;
@@ -44,10 +45,13 @@ export default function Profile() {
   const [bannerPhoto, setBannerPhoto] = useState("");
   const [passwords, setPasswords] = useState({ current: "", next: "", confirm: "" });
   const [deleteName, setDeleteName] = useState("");
+  const [historyDay, setHistoryDay] = useState("");
+  const [historyClear, setHistoryClear] = useState(null);
   const [pickIds, setPickIds] = useState([]);
   const [preferences, setPreferences] = useState(() => ({
     hidden: localStorage.getItem("xw-hide-balances") === "1",
     calm: localStorage.getItem("xw-reduce-motion") === "1",
+    fullCard: localStorage.getItem("xw-full-card-info") === "1",
   }));
 
   const fileInput = useRef(null);
@@ -133,7 +137,22 @@ export default function Profile() {
     setFailure("");
     setPhoto("");
     setBannerPhoto("");
+    setHistoryClear(null);
   };
+
+  const requestHistoryClear = (mode) => {
+    setHistoryClear({ mode, day: mode === "day" ? historyDay : "", playerId: profile.playerId });
+    openModal("clear-history");
+  };
+
+  const confirmHistoryClear = () =>
+    run(async () => {
+      if (!historyClear) throw new Error("Choose the history you want to clear.");
+      clearHistoryVisibility(historyClear.mode, historyClear.day, historyClear.playerId);
+      setModal(null);
+      setHistoryClear(null);
+      setMessage(historyClear.mode === "all" ? "History cleared on this device" : "History for " + historyClear.day + " cleared on this device");
+    });
 
   const openShowcase = () => {
     setPickIds((profile?.nftShowcase || []).map((item) => item.itemId));
@@ -197,7 +216,7 @@ export default function Profile() {
 
   const setPreference = (key) => {
     const next = !preferences[key];
-    const storage = key === "hidden" ? "xw-hide-balances" : "xw-reduce-motion";
+    const storage = { hidden: "xw-hide-balances", calm: "xw-reduce-motion", fullCard: "xw-full-card-info" }[key];
     localStorage.setItem(storage, next ? "1" : "0");
     setPreferences((value) => ({ ...value, [key]: next }));
     if (key === "calm") document.documentElement.classList.toggle("xw-reduce-motion", next);
@@ -536,12 +555,41 @@ export default function Profile() {
               tail={<Toggle checked={preferences.hidden} />}
             />
             <MenuRow
+              icon="card"
+              title="Full-size card info"
+              subtitle="Switch from the 3D card to the full panel"
+              onClick={() => setPreference("fullCard")}
+              tail={<Toggle checked={preferences.fullCard} />}
+            />
+            <MenuRow
               icon="spark"
               title="Reduce motion"
               subtitle="A calmer experience"
               onClick={() => setPreference("calm")}
               tail={<Toggle checked={preferences.calm} />}
             />
+          </section>
+
+          <p className="pf-label">History</p>
+          <section className="pf-history-settings">
+            <p className="pf-helper">On this device only. Transaction records and financial totals are kept.</p>
+            <div className="pf-history-actions">
+              <button type="button" className="pf-secondary pf-history-clear-all" disabled={busy} onClick={() => requestHistoryClear("all")}>
+                Clear all history
+              </button>
+              <form className="pf-history-day-form" onSubmit={(event) => { event.preventDefault(); requestHistoryClear("day"); }}>
+                <section className="pf-card pf-form">
+                  <label>
+                    Specific day
+                    <input type="date" value={historyDay} onChange={(event) => setHistoryDay(event.target.value)} required aria-label="History date to clear" />
+                  </label>
+                </section>
+                <button type="submit" className="pf-secondary pf-history-clear-day" disabled={busy || !historyDay}>
+                  Clear selected day
+                </button>
+              </form>
+            </div>
+            <p className="pf-helper">Only existing entries are hidden. New activity and live positions stay visible.</p>
           </section>
 
           <p className="pf-label">Your xwallet</p>
@@ -719,6 +767,22 @@ export default function Profile() {
               <button type="button" className="pf-primary" disabled={busy} onClick={saveShowcase}>
                 {busy ? "Saving…" : "Save showcase"}
               </button>
+            </>
+          ) : null}
+
+          {modal === "clear-history" && historyClear ? (
+            <>
+              <p className="pf-helper">
+                {historyClear.mode === "all" ? "Hide all existing history entries and all-time summaries on this device?" : "Hide existing history entries for " + historyClear.day + " on this device?"}
+              </p>
+              <p className="pf-helper">On this device only. Transaction records and financial totals are kept.</p>
+              <p className="pf-helper">New activity and live positions stay visible.</p>
+              <div className="pf-history-confirm-actions">
+                <button type="button" className="pf-danger" disabled={busy} onClick={confirmHistoryClear}>
+                  {busy ? "Clearing…" : historyClear.mode === "all" ? "Clear all history" : "Clear selected day"}
+                </button>
+                <button type="button" className="pf-secondary" disabled={busy} onClick={closeModal}>Cancel</button>
+              </div>
             </>
           ) : null}
 

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { AccountArt } from "./bankCardVisuals";
 import { useAuthStatus } from "./AuthStatusContext";
 
-function HomeAccountPager({ accounts, mode, initialAccount, onSelectAccount, balanceHidden, onToggleHidden, canOpen, onOpenAccount, onOpenDetail, leaving, hiddenCardKey }) {
+function HomeAccountPager({ accounts, mode, initialAccount, onSelectAccount, balanceHidden, onToggleHidden, canOpen, onOpenAccount, onOpenDetail, leaving, owner, opened }) {
   const navigate = useNavigate();
   const { reducedMotion } = useAuthStatus();
   const trackRef = useRef(null);
@@ -61,21 +61,21 @@ function HomeAccountPager({ accounts, mode, initialAccount, onSelectAccount, bal
           <div key={pageIndex} className={single ? "hxr-single-page" : "hxr-group-page"}>
             {page.map(account => account.key === "add" ? (
               <button type="button" key="add" className={single ? "hxr-feature hxr-feature--add" : "hxr-account hxr-account--add"} onClick={onOpenAccount}>
-                <span className="hxr-add-symbol">+</span><span className="hxr-account-label">Open account</span><span className="hxr-add-caption">Make room for a new goal</span>
+                <span className="hxr-add-symbol">+</span><span className="hxr-account-label">Open account</span><span className="hxr-add-caption">Make new card</span>
               </button>
             ) : single ? (
-              <button type="button" key={account.key} data-account-key={account.key} className={"hxr-feature" + (hiddenCardKey === account.key ? " is-card-away" : "")} onClick={event => openAccount(account, event.currentTarget)}>
-                <div className="hxr-feature-balance">
+              <div key={account.key} data-account-key={account.key} className="hxr-feature" onClick={event => { if (account.glass && event.target === event.currentTarget) onOpenDetail(account); }}>
+                <button type="button" className="hxr-feature-balance" onClick={event => openAccount(account, event.currentTarget)} aria-label={"Open " + account.label}>
                   <span className="hxr-feature-balance-inner">
                     {account.badge && <span className="hxr-feature-badge">{account.badge}</span>}
                     <span className="hxr-feature-value">{account.value}</span><span className="hxr-feature-label">{account.label} · {account.sub}</span>
                   </span>
-                </div>
-                <span className="hxr-feature-card" aria-hidden="true"><AccountArt designId={account.designId} designKey={account.designKey} custom={account.custom} opened={account.opened || account.openedAt} /></span>
-              </button>
+                </button>
+                <button type="button" className="hxr-feature-card" onClick={() => onOpenDetail(account)} aria-label={account.label + " card information"}><AccountArt designId={account.designId} designKey={account.designKey} custom={account.custom} opened={account.openedAt || opened || account.opened} owner={owner} /></button>
+              </div>
             ) : (
-              <button type="button" key={account.key} data-account-key={account.key} className={"hxr-account" + (hiddenCardKey === account.key ? " is-card-away" : "")} onClick={event => openAccount(account, event.currentTarget)}>
-                <span className="hxr-account-top"><AccountArt designId={account.designId} designKey={account.designKey} custom={account.custom} opened={account.opened || account.openedAt} compact />{account.badge && <span className="hxr-account-badge">{account.badge}</span>}</span>
+              <button type="button" key={account.key} data-account-key={account.key} className="hxr-account" onClick={event => openAccount(account, event.currentTarget)}>
+                <span className="hxr-account-top"><AccountArt designId={account.designId} designKey={account.designKey} custom={account.custom} opened={account.openedAt || opened || account.opened} owner={owner} compact />{account.badge && <span className="hxr-account-badge">{account.badge}</span>}</span>
                 <span className="hxr-account-value">{account.value}</span><span className="hxr-account-label">{account.label}</span>
               </button>
             ))}

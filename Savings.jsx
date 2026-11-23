@@ -142,7 +142,7 @@ const Savings = () => {
         <div className="sav-doc-box">
           <div className="sav-doc-top">
             <span className="sav-doc-title">About This Account</span>
-            <span className="sav-doc-tag">12% APY</span>
+            <span className="sav-doc-tag">{rate + "% APY"}</span>
           </div>
           <p className="sav-doc-text">
             Interest accrues daily on your balance and is added automatically. Deposit or

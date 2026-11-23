@@ -108,9 +108,9 @@ function useHomeAccounts(balanceHidden = false) {
   const marketsToday = (Number(stocks && stocks.todayChangeAmount) || 0) + (Number(commodities && commodities.todayChangeAmount) || 0);
   const base = [
     { key: "wallet", ...mainDesigns.wallet, label: "Wallet", sub: "Main account", path: "/balancecard?account=wallet", value: hide(accountUsd(wallet.balance)), badge: signed(change), balance: wallet.balance, primary: true, isActive: !extras.some(item => item.isActiveForTrading), glass: true, opened: walletSince() },
-    { key: "crypto", ...mainDesigns.crypto, label: "Crypto", sub: "BTC · ETH · SOL · TON", path: "/crypto", value: card ? hide(accountUsd(cryptoValue)) : "—" },
-    { key: "markets", ...mainDesigns.markets, label: "Markets", sub: "Stocks & resources", path: "/markets", value: (stocks || commodities) ? hide(accountUsd(marketsValue)) : "—", badge: marketsToday !== 0 ? signed(marketsToday) : "" },
-    { key: "savings", ...mainDesigns.savings, label: "Savings", sub: savings ? savings.interestRate + "% APR" : "Savings account", path: "/savings", value: savings ? hide(accountUsd(savings.balance)) : "—", badge: savings ? signed((savings.balance || 0) * (savings.interestRate || 0) / 1200) : "" },
+    { key: "crypto", ...mainDesigns.crypto, label: "Crypto", sub: "BTC · ETH · SOL · TON", path: "/crypto", balance: cryptoValue, value: card ? hide(accountUsd(cryptoValue)) : "—" },
+    { key: "markets", ...mainDesigns.markets, label: "Markets", sub: "Stocks & resources", path: "/markets", balance: marketsValue, value: (stocks || commodities) ? hide(accountUsd(marketsValue)) : "—", badge: marketsToday !== 0 ? signed(marketsToday) : "" },
+    { key: "savings", ...mainDesigns.savings, label: "Savings", sub: savings ? savings.interestRate + "% APR" : "Savings account", path: "/savings", balance: savings?.balance || 0, value: savings ? hide(accountUsd(savings.balance)) : "—", badge: savings ? signed((savings.balance || 0) * (savings.interestRate || 0) / 1200) : "" },
   ];
   const accounts = [...base, ...extras.map(item => ({
     key: "account-" + item.id, id: item.id, designId: item.designId, designKey: item.designKey, custom: item.custom,

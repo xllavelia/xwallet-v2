@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { AnimatePresence } from "framer-motion";
 import { useAuthStatus } from "./AuthStatusContext";
-import { accountPose, animateAccountView } from "./HomeCardFocus";
+import { animateAccountView } from "./HomeCardFocus";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAccount } from "./useAccount";
 import { usePlayerProfile } from "./usePlayerProfile";
@@ -14,7 +14,7 @@ import { RewardsPickerModal, MiniGamesModal } from "./HomePickers";
 import { Icon } from "./icons";
 
 // git add .
-// git commit -m "new animation"
+// git commit -m "new design card"
 // git push -u origin main 
 
 
@@ -52,18 +52,9 @@ function Home() {
   const [viewMode, setViewMode] = useState(() => localStorage.getItem("xw-home-view") === "single" ? "single" : "grid");
   const [balanceHidden, setBalanceHidden] = useState(() => localStorage.getItem("xw-hide-balances") === "1");
   const [selectedAccount, setSelectedAccount] = useState(() => localStorage.getItem("xw-home-account") || "wallet");
-  const [returning, setReturning] = useState(false);
   const accountOpen = location.pathname === "/balancecard";
   const { accounts, canOpen } = useHomeAccounts(balanceHidden);
   const hide = value => balanceHidden ? "••••" : value;
-
-  useEffect(() => {
-    const restore = () => setReturning(true);
-    window.addEventListener("xw-account-return", restore);
-    return () => window.removeEventListener("xw-account-return", restore);
-  }, []);
-
-  useEffect(() => { setReturning(false); }, [location.key]);
 
   useEffect(() => {
     const update = () => {
@@ -99,11 +90,9 @@ function Home() {
     } finally { viewBusy.current = false; }
   }
 
-  function openAccountDetail(account, element) {
+  function openAccountDetail(account) {
     if (accountOpen || viewBusy.current) return;
-    navigate(account.path, { state: { accountOrigin: {
-      key: account.key, account, accounts, compact: viewMode === "grid", ...accountPose(element),
-    } } });
+    navigate("/balancecard?account=" + (account.id || account.key));
   }
 
   function openNewAccount() {
@@ -123,7 +112,7 @@ function Home() {
   ];
 
   return (
-    <main ref={homeRef} className={"hv2-page hxr-home hxr-home--" + viewMode + (accountOpen && !returning ? " is-account-open" : "")} inert={accountOpen} aria-hidden={accountOpen || undefined}>
+    <main ref={homeRef} className={"hv2-page hxr-home hxr-home--" + viewMode} inert={accountOpen} aria-hidden={accountOpen || undefined}>
      <div className="hv2-hero">
         <header className="hxr-header">
           <button type="button" className="hxr-avatar" onClick={() => navigate("/profile")} aria-label="My profile">
@@ -150,7 +139,8 @@ function Home() {
           onOpenAccount={openNewAccount}
           onOpenDetail={openAccountDetail}
           leaving={accountOpen}
-          hiddenCardKey={accountOpen ? location.state?.accountOrigin?.key : null}
+          owner={player?.profile?.username || account?.username || "xavero member"}
+          opened={account?.createdAt || player?.profile?.createdAt}
         />
 
         <div className="hxr-actions">

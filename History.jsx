@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { closePosition } from "./usePositions";
-import { Glyph } from "./HistoryShared";
+import { Glyph, isHistoryEventVisible, useHistoryVisibility } from "./HistoryShared";
 import { authFetch } from "./apiClient";
 import { AssetLogo } from "./AssetLogos";
 
@@ -14,8 +14,8 @@ const ENDPOINTS = {
   pixel: "/pixel/state", mining: "/mining/state"
 };
 const SOURCES = {
-  all: "All", trades: "Trades", transfers: "Transfers", crypto: "Crypto",
-  markets: "Markets", nft: "NFT", tickets: "Tickets", games: "Games", daily: "Daily",
+  all: "All", trades: "Trades", transfers: "Transfers", crypto: "Crypto", nft: "NFT",
+  markets: "Markets", tickets: "Tickets", games: "Games", daily: "Daily",
   battlepass: "Battle Pass", cases: "Cases", quests: "Quests",
   savings: "Savings", cashback: "Cashback", promo: "Vouchers", mining: "Mining"
 };
@@ -25,7 +25,7 @@ const money = value => "$" + Math.abs(num(value)).toLocaleString("en-US", { mini
 const signedMoney = value => (num(value) < 0 ? "-" : "+") + money(value);
 const fmtNum = value => num(value).toLocaleString("en-US", { maximumFractionDigits: 6 });
 const toneOf = value => num(value) > 0 ? "pos" : num(value) < 0 ? "neg" : "neutral";
-const sourceLabel = key => SOURCES[key] || key;
+const sourceLabel = key => key === "nft" ? "NFT" : SOURCES[key] || key;
 function toDate(value) {
   if (!value) return null;
   const date = new Date(value);
@@ -118,7 +118,7 @@ function tradeEvent(item, livePrice) {
 
 function buildActivity(data) {
   if (!data) return [];
-  const events = [...((data.activity && data.activity.events) || [])].map(event => event.source === "nft" ? { ...event, nav: { path: "/nft" } } : event);
+  const events = [...((data.activity && data.activity.events) || [])].map(event => event.source === "nft" || event.asset === "NFT" ? { ...event, nav: null } : event);
   (data.closed || []).forEach(item => {
     events.push(tradeEvent(item));
     if (num(item.cashbackAwarded) > 0) events.push({
@@ -133,6 +133,8 @@ function buildActivity(data) {
       id: "transfer:" + item.id, source: "transfers", kind: sent ? "send" : "receive",
       title: (sent ? "To " : "From ") + item.counterparty,
       amount: num(item.amount) * (sent ? -1 : 1), asset: "USD", at: item.createdAt,
+      transferId: item.id,
+      nav: item.id != null && item.id !== "" ? { path: "/sendcheck", state: { transferId: item.id } } : null,
       facts: [fact("Counterparty", item.counterparty), fact("Amount", money(item.amount)), fact("Transfer ID", String(item.id))]
     });
   });
@@ -228,6 +230,8 @@ function DialogFrame({ title, chart = false, onClose, children }) {
 }
 function DetailOverlay({ event, onClose, onNavigate, onPositionClose }) {
   const cash = isCash(event), tone = cash ? toneOf(event.amount) : "neutral";
+  const nav = event.source === "nft" || event.asset === "NFT" || event.nav?.path?.startsWith("/nft") ? null : event.nav;
+  const receipt = event.source === "transfers" && nav?.path === "/sendcheck";
   const timeline = event.timeline || (event.at ? [fact("Date", formatDate(event.at))] : []);
   return (
     <DialogFrame title={event.title} onClose={onClose}>
@@ -247,8 +251,8 @@ function DetailOverlay({ event, onClose, onNavigate, onPositionClose }) {
         {!cash && event.asset === "voucher" ? <div className="hm-fact"><span className="hm-fact-label">Cash received</span><span className="hm-fact-value">Counted only on redemption</span></div> : null}
       </div>
       {timeline.length ? <div className="hm-timeline">{timeline.map((row, index) => <div className="hm-fact" key={row.label + index}><span className="hm-fact-label">{row.label}</span><span className="hm-fact-value">{row.value}</span></div>)}</div> : null}
-      {event.nav || event.live ? <div className="hm-foot">
-        {event.nav ? <button type="button" className="hm-btn hm-btn-ghost" onClick={() => onNavigate(event.nav)}>Open {sourceLabel(event.source)}</button> : null}
+      {nav || event.live ? <div className="hm-foot">
+        {nav ? <button type="button" className={receipt ? "hm-btn hm-btn-primary hm-btn-receipt" : "hm-btn hm-btn-ghost"} onClick={() => onNavigate(nav)}>{receipt ? "View receipt" : "Open " + sourceLabel(event.source)}</button> : null}
         {event.live ? <><button type="button" className="hm-btn hm-btn-ghost" onClick={() => onNavigate({ path: "/trade", state: { coin: event.title } })}>Chart</button><button type="button" className="hm-btn hm-btn-danger" disabled={!event.markPrice} onClick={() => onPositionClose(event)}>Close position</button></> : null}
       </div> : null}
     </DialogFrame>
@@ -267,9 +271,10 @@ function smoothCurve(points) {
   }
   return path;
 }
-function FlowOverlay({ flow, initialMode, onClose, onSelect, coverage }) {
+function FlowOverlay({ flow, initialMode, onClose, onSelect, coverage, visibility }) {
   const [mode, setMode] = useState(initialMode), [day, setDay] = useState(null);
   const activeDay = day ? flow.days[day - 1] : null;
+  const dayEvents = activeDay ? activeDay.events.filter(event => isHistoryEventVisible(event, visibility)) : [];
   const sources = mode === "out" ? flow.outSources : flow.inSources, total = mode === "out" ? flow.outTotal : flow.inTotal;
   let running = 0;
   const series = flow.days.map(bucket => ({ ...bucket, net: running += bucket.in - bucket.out }));
@@ -295,7 +300,7 @@ function FlowOverlay({ flow, initialMode, onClose, onSelect, coverage }) {
     </div></div><div className="hm-line-x">{[1, Math.round(flow.totalDays * 0.25), Math.round(flow.totalDays * 0.5), Math.round(flow.totalDays * 0.75), flow.totalDays].map(tick => <span key={tick}>{month} {tick}</span>)}</div>
       <div className="hm-readout">{activeDay ? <><span className="hm-readout-date">{month} {day}</span><span className="pos">In <b>{money(activeDay.in)}</b></span><span className="neg">Out <b>{money(activeDay.out)}</b></span><span className={toneOf(series[day - 1].net)}>Net <b>{signedMoney(series[day - 1].net)}</b></span></> : <span>Select a day</span>}</div>
     </div>
-    {activeDay ? <div className="hm-day-events">{activeDay.events.length ? activeDay.events.map(event => <button type="button" className="hm-source" key={event.id} onClick={() => onSelect(event)}><span className="hm-src-name">{event.title}</span><span className={"hm-src-amount " + (event.dir === "in" ? "pos" : "neg")}>{(event.dir === "in" ? "+" : "-") + money(event.amount)}</span></button>) : <span className="hm-sources-empty">No activity on this day</span>}</div> : null}
+    {activeDay ? <div className="hm-day-events">{dayEvents.length ? dayEvents.map(event => <button type="button" className="hm-source" key={event.id} onClick={() => onSelect(event)}><span className="hm-src-name">{event.title}</span><span className={"hm-src-amount " + (event.dir === "in" ? "pos" : "neg")}>{(event.dir === "in" ? "+" : "-") + money(event.amount)}</span></button>) : <span className="hm-sources-empty">{activeDay.events.length ? "Activity for this day is hidden on this device. Totals are kept." : "No activity on this day"}</span>}</div> : null}
     <div className="hm-block-title"><span>{mode === "out" ? "Spending" : "Income"}</span><div className="hm-mode hm-mode-sm"><button type="button" className={mode === "out" ? "active" : ""} onClick={() => setMode("out")}>Spent</button><button type="button" className={mode === "in" ? "active" : ""} onClick={() => setMode("in")}>Earned</button></div></div>
     <div className="hm-sources">{sources.length ? sources.map(item => <div className="hm-source" key={item.key}><span className="hm-src-name">{item.label}</span><span className="hm-src-pct">{Math.round(item.amount / total * 100)}%</span><span className={"hm-src-amount " + (mode === "in" ? "pos" : "neg")}>{(mode === "in" ? "+" : "-") + money(item.amount)}</span></div>) : <span className="hm-sources-empty">{mode === "out" ? "No expenses yet" : "No income yet"}</span>}</div>
     <details className="hm-coverage"><summary>What is counted</summary><p>USD credits and debits, trade results and redeemed credits. XP, LAVX, unredeemed vouchers, unrealized profit and transfers between your own accounts are excluded.</p>{coverage.map((text, index) => <p key={index}>{text}</p>)}</details>
@@ -349,8 +354,14 @@ function History() {
   const { data, errors, loading, refresh } = useHistoryData();
   const [category, setCategory] = useState("all"), [selected, setSelected] = useState(null), [chart, setChart] = useState(null);
   const [view, setView] = useState("activity"), [livePrices, setLivePrices] = useState({}), [actionError, setActionError] = useState("");
+  const visibility = useHistoryVisibility();
   const events = useMemo(() => buildActivity(data), [data]);
+  // Финансовые итоги считаются по исходным событиям, независимо от локального скрытия.
   const flow = useMemo(() => buildMonthFlow(events), [events]);
+  const visibleEvents = useMemo(() => events.filter(event => isHistoryEventVisible(event, visibility)), [events, visibility]);
+  useEffect(() => {
+    setSelected(event => event && !isHistoryEventVisible(event, visibility) ? null : event);
+  }, [visibility]);
   const incomplete = errors.some(key => REQUIRED.includes(key));
   const positions = data?.positions || [];
   const coinsKey = [...new Set(positions.map(position => position.coin))].sort().join(",");
@@ -373,14 +384,15 @@ function History() {
   const liveEvents = positions.map(item => ({ ...tradeEvent(item, livePrices[item.coin] || 0), markPrice: livePrices[item.coin] || 0 }));
   const coverage = [...(data?.activity?.coverage || []), "Trade, transfer, crypto and savings history follows the records returned by their services."];
   const packs = (data?.activity?.ticketPacks || []).map(ticketPackEvent);
-  let visible = category === "all" ? events : events.filter(event => event.source === category);
-  if (category === "nft") visible = events.filter(event => event.source === "nft" || event.asset === "NFT");
+  let visible = category === "all" ? visibleEvents : visibleEvents.filter(event => event.source === category);
+  if (category === "nft") visible = visibleEvents.filter(event => event.source === "nft" || event.asset === "NFT");
   if (category === "trades") visible = [...liveEvents, ...visible];
   if (view === "summary" && (category === "games" || category === "tickets")) visible = category === "tickets" ? packs : gameSummaries(data || {}).filter(event => event.source === "games");
   if (category === "mining") visible = (data?.mining?.servers || []).map(server => ({
     id: "mining:" + server.id, source: "mining", kind: "summary", title: server.name, asset: "USD", amount: num(server.totalEarned), at: null, internal: true, badge: "MINING", subtitle: "Lifetime server income",
     facts: [fact("Rank", String(server.rank)), fact("Daily rate", money(server.profitPerDay)), fact("Lifetime earned", money(server.totalEarned), "pos")], timeline: [fact("Purchased", formatDate(server.purchasedAt))], nav: { path: "/mining" }
   }));
+  visible = visible.filter(event => isHistoryEventVisible(event, visibility));
   const groups = groupEvents(visible);
   const select = event => { setActionError(""); setChart(null); setSelected(event); };
   const onNavigate = nav => { setSelected(null); navigate(nav.path, nav.state ? { state: nav.state } : undefined); };
@@ -397,7 +409,7 @@ function History() {
     {loading ? <div className="hlist-empty">Loading history…</div> : !groups.length ? <div className="hlist-empty">No recorded activity</div> : groups.map(group => <section className="hgrp" key={group.key}><div className="hgrp-header"><span className="hgrp-label">{group.label}</span></div>{group.events.map(event => <EventRow key={event.id} event={event} onSelect={select}/>)}</section>)}
   </div></div>
     {selected ? <><DetailOverlay event={selected.live ? liveEvents.find(event => event.id === selected.id) || selected : selected} onClose={() => setSelected(null)} onNavigate={onNavigate} onPositionClose={onPositionClose}/>{actionError ? <div className="hm-action-error" role="alert">{actionError}</div> : null}</> : null}
-    {chart ? <FlowOverlay flow={flow} initialMode={chart} onClose={() => setChart(null)} onSelect={event => select({ ...event, amount: event.dir === "out" ? -event.amount : event.amount })} coverage={coverage}/> : null}
+    {chart ? <FlowOverlay flow={flow} initialMode={chart} onClose={() => setChart(null)} onSelect={event => select({ ...event, amount: event.dir === "out" ? -event.amount : event.amount })} coverage={coverage} visibility={visibility}/> : null}
   </div>;
 }
 export { buildActivity, buildMonthFlow, ticketPackEvent, amountText };
