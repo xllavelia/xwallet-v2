@@ -14,7 +14,7 @@ import { RewardsPickerModal, MiniGamesModal } from "./HomePickers";
 import { Icon } from "./icons";
 
 // git add .
-// git commit -m "new design card"
+// git commit -m "restoration"
 // git push -u origin main 
 
 

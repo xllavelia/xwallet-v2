@@ -63,7 +63,7 @@ const P2PBrowse = () => {
 
       {!isLoading && listings.map(function (l) {
         return (
-          <div className="p2p-listing-row" key={l.id} onClick={() => navigate("/p2plisting", {state: {listing: l}})}>
+          <div className="p2p-listing-row" key={l.id} onClick={() => navigate("/p2plisting?listingId=" + encodeURIComponent(l.id), { state: { listing: l } })}>
             <div className="p2p-listing-top">
               <span className="p2p-listing-rate">
                 {"$" + l.rateUsd.toLocaleString("en-US")}

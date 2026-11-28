@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { fetchDealDetail, confirmDeal, cancelDeal } from "./useP2P";
 import { backToP2PMarket } from "./p2pNav";
 import { Icon } from "./icons";
@@ -18,61 +18,117 @@ function formatCountdown(expiresAt) {
 const P2PDealStatus = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  var dealId = location.state && location.state.dealId;
+  const [searchParams] = useSearchParams();
+  var dealId = searchParams.get("dealId") || (location.state && location.state.dealId);
 
   var [deal, setDeal] = useState(null);
   var [now, setNow] = useState(Date.now());
   var [isBusy, setIsBusy] = useState(false);
   var [statusMsg, setStatusMsg] = useState(null);
+  var [loadError, setLoadError] = useState("");
+  var requestRef = useRef(0);
+  var busyRef = useRef(false);
+  var mountedRef = useRef(true);
+  var dealRef = useRef(null);
+  var operationRef = useRef(null);
+  var dealIdRef = useRef(dealId);
+  dealRef.current = deal;
+  dealIdRef.current = dealId;
+  var isPending = deal && deal.status === "awaiting_payment";
 
   useEffect(function () {
-    if (!dealId) return;
-    var cancelled = false;
+    mountedRef.current = true;
+    return function () {
+      mountedRef.current = false;
+      operationRef.current = null;
+      requestRef.current += 1;
+    };
+  }, []);
+
+  useEffect(function () {
+    dealRef.current = null;
+    operationRef.current = null;
+    busyRef.current = false;
+    setDeal(null);
+    setIsBusy(false);
+    setStatusMsg(null);
+    setLoadError("");
+    if (!dealId) {
+      setLoadError("Deal not found");
+      return undefined;
+    }
+    var alive = true;
+    var inFlight = false;
     function poll() {
-      fetchDealDetail(dealId).then(function (d) { if (!cancelled) setDeal(d); }).catch(function () {});
+      if (!alive || inFlight || busyRef.current) return Promise.resolve();
+      if (dealRef.current && dealRef.current.status !== "awaiting_payment") return Promise.resolve();
+      inFlight = true;
+      var request = ++requestRef.current;
+      return fetchDealDetail(dealId).then(function (d) {
+        if (!alive || request !== requestRef.current) return;
+        dealRef.current = d;
+        setDeal(d);
+        setLoadError("");
+      }).catch(function () {
+        if (alive && request === requestRef.current && !dealRef.current) setLoadError("Could not load this deal");
+      }).finally(function () { inFlight = false; });
     }
     poll();
     var iv = setInterval(poll, 3000);
-    return function () { cancelled = true; clearInterval(iv); };
+    return function () {
+      alive = false;
+      requestRef.current += 1;
+      clearInterval(iv);
+    };
   }, [dealId]);
 
   useEffect(function () {
+    if (!isPending) return undefined;
     var iv = setInterval(function () { setNow(Date.now()); }, 1000);
     return function () { clearInterval(iv); };
-  }, []);
+  }, [isPending]);
 
   if (!deal) {
-    return <div className="p2p-page"></div>;
+    return (
+      <div className="p2p-page">
+        <div className="p2p-empty">
+          <span className="p2p-empty-title">{loadError || "Loading deal..."}</span>
+          {loadError ? <button className="p2p-primary-btn" style={{ marginTop: 12 }} onClick={() => backToP2PMarket(navigate)}>Back to Market</button> : null}
+        </div>
+      </div>
+    );
   }
 
-  async function handleConfirm() {
+  async function performDealAction(action) {
+    if (busyRef.current || !deal) return;
+    var operation = { dealId: dealId };
+    operationRef.current = operation;
+    busyRef.current = true;
+    requestRef.current += 1;
     setIsBusy(true);
     setStatusMsg(null);
     try {
-      await confirmDeal(deal.id);
+      await action(deal.id);
+      if (!mountedRef.current || operationRef.current !== operation || dealIdRef.current !== operation.dealId) return;
+      var request = ++requestRef.current;
       var updated = await fetchDealDetail(deal.id);
-      setDeal(updated);
+      if (mountedRef.current && operationRef.current === operation && dealIdRef.current === operation.dealId && request === requestRef.current) {
+        dealRef.current = updated;
+        setDeal(updated);
+      }
     } catch (err) {
-      setStatusMsg(err.message);
+      if (mountedRef.current && operationRef.current === operation && dealIdRef.current === operation.dealId) setStatusMsg(err.message);
     } finally {
-      setIsBusy(false);
+      if (operationRef.current === operation) {
+        operationRef.current = null;
+        busyRef.current = false;
+        if (mountedRef.current) setIsBusy(false);
+      }
     }
   }
 
-  async function handleCancel() {
-    setIsBusy(true);
-    try {
-      await cancelDeal(deal.id);
-      var updated = await fetchDealDetail(deal.id);
-      setDeal(updated);
-    } catch (err) {
-      setStatusMsg(err.message);
-    } finally {
-      setIsBusy(false);
-    }
-  }
-
-  var isPending = deal.status === "awaiting_payment";
+  function handleConfirm() { performDealAction(confirmDeal); }
+  function handleCancel() { performDealAction(cancelDeal); }
   var isExpiringSoon = isPending && new Date(deal.expiresAt).getTime() - now < 60000;
 
   return (

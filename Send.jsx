@@ -32,11 +32,16 @@ var [results, setResults] = useState(initialState.results);
   var [statusMsg, setStatusMsg] = useState(null);
   var [statusOk, setStatusOk] = useState(true);
   var [sent, setSent] = useState(false);
+  var [isSubmitting, setIsSubmitting] = useState(false);
+  var sendingRef = useRef(false);
+  var redirectTimerRef = useRef(null);
 
-  
 useEffect(function () {
   console.log("[Send] mounted");
-  return function () { console.log("[Send] UNMOUNTED"); };
+  return function () {
+    console.log("[Send] UNMOUNTED");
+    clearTimeout(redirectTimerRef.current);
+  };
 }, []);
 
 useEffect(function () {
@@ -101,6 +106,7 @@ useEffect(function () {
     setStep("amount");
   }
   function handleBackToSearch() {
+    if (sendingRef.current) return;
     setStatusMsg(null);
     setSwipeX(0);
     setStep("search");
@@ -124,6 +130,7 @@ useEffect(function () {
   }
 
   function handleNumpad(val) {
+    if (sendingRef.current) return;
     if (val === "del") {
       setAmount(amount.slice(0, -1));
     } else if (val === ".") {
@@ -141,12 +148,12 @@ useEffect(function () {
   }
 
   function onPointerDown(e) {
-    if (sent) return;
+    if (sent || sendingRef.current) return;
     setIsDragging(true);
     e.currentTarget.setPointerCapture(e.pointerId);
   }
   function onPointerMove(e) {
-    if (!isDragging || !trackRef.current) return;
+    if (!isDragging || sendingRef.current || !trackRef.current) return;
     var trackRect = trackRef.current.getBoundingClientRect();
     var newX = e.clientX - trackRect.left - 28;
     var maxX = trackRect.width - 56;
@@ -154,10 +161,16 @@ useEffect(function () {
     if (newX > maxX) newX = maxX;
     setSwipeX(newX);
   }
-  async function onPointerUp(e) {
+  function onPointerCancel(e) {
     if (!isDragging) return;
     setIsDragging(false);
-    e.currentTarget.releasePointerCapture(e.pointerId);
+    setSwipeX(0);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+  }
+  async function onPointerUp(e) {
+    if (!isDragging || sendingRef.current || sent) return;
+    setIsDragging(false);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
 
     if (!trackRef.current) return;
     var trackRect = trackRef.current.getBoundingClientRect();
@@ -180,6 +193,10 @@ useEffect(function () {
         return;
       }
 
+      sendingRef.current = true;
+      setIsSubmitting(true);
+      setStatusMsg("Sending...");
+      setStatusOk(true);
       try {
         var body = selectedContact.cardNumber
           ? { recipientCardNumber: selectedContact.cardNumber, amount: amt }
@@ -189,17 +206,22 @@ useEffect(function () {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body)
         });
+        if (!mountGuardRef.current) return;
         setStatusMsg("Sent $" + amt.toFixed(2) + " to " + selectedContact.name);
         setStatusOk(true);
         setSent(true);
         refreshWallet();
-        setTimeout(function () {
+        redirectTimerRef.current = setTimeout(function () {
           navigate("/sendcheck", { state: { transferId: result.id } });
         }, 900);
       } catch (err) {
+        if (!mountGuardRef.current) return;
         setStatusMsg(err.message);
         setStatusOk(false);
         setSwipeX(0);
+      } finally {
+        sendingRef.current = false;
+        if (mountGuardRef.current) setIsSubmitting(false);
       }
     } else {
       setSwipeX(0);
@@ -342,14 +364,14 @@ useEffect(function () {
 
         <div className="snd-step snd-step-amount">
           <div className="snd-amount-header">
-            <button className="snd-back-btn" onClick={handleBackToSearch}>‹</button>
+            <button className="snd-back-btn" onClick={handleBackToSearch} disabled={isSubmitting}>‹</button>
             {selectedContact && (
               <div className="snd-recipient-pill">
                 <div className="snd-pill-avatar" style={{ backgroundColor: selectedContact.color }}>{recipientInitials}</div>
                 <span className="snd-pill-name">{selectedContact.name}</span>
               </div>
             )}
-            <button className="snd-change-btn" onClick={handleBackToSearch}>Change</button>
+            <button className="snd-change-btn" onClick={handleBackToSearch} disabled={isSubmitting}>Change</button>
           </div>
 
           <div className="snd-amount-display-container">
@@ -362,25 +384,25 @@ useEffect(function () {
 
           <div className="snd-numpad-grid-parent">
             <div className="snd-numpad-grid">
-              <button onClick={() => handleNumpad("1")}>1</button>
-              <button onClick={() => handleNumpad("2")}>2</button>
-              <button onClick={() => handleNumpad("3")}>3</button>
-              <button onClick={() => handleNumpad("4")}>4</button>
-              <button onClick={() => handleNumpad("5")}>5</button>
-              <button onClick={() => handleNumpad("6")}>6</button>
-              <button onClick={() => handleNumpad("7")}>7</button>
-              <button onClick={() => handleNumpad("8")}>8</button>
-              <button onClick={() => handleNumpad("9")}>9</button>
-              <button onClick={() => handleNumpad(".")}>.</button>
-              <button onClick={() => handleNumpad("0")}>0</button>
-              <button onClick={() => handleNumpad("del")}>/</button>
+              <button onClick={() => handleNumpad("1")} disabled={isSubmitting}>1</button>
+              <button onClick={() => handleNumpad("2")} disabled={isSubmitting}>2</button>
+              <button onClick={() => handleNumpad("3")} disabled={isSubmitting}>3</button>
+              <button onClick={() => handleNumpad("4")} disabled={isSubmitting}>4</button>
+              <button onClick={() => handleNumpad("5")} disabled={isSubmitting}>5</button>
+              <button onClick={() => handleNumpad("6")} disabled={isSubmitting}>6</button>
+              <button onClick={() => handleNumpad("7")} disabled={isSubmitting}>7</button>
+              <button onClick={() => handleNumpad("8")} disabled={isSubmitting}>8</button>
+              <button onClick={() => handleNumpad("9")} disabled={isSubmitting}>9</button>
+              <button onClick={() => handleNumpad(".")} disabled={isSubmitting}>.</button>
+              <button onClick={() => handleNumpad("0")} disabled={isSubmitting}>0</button>
+              <button onClick={() => handleNumpad("del")} disabled={isSubmitting}>/</button>
             </div>
           </div>
 
           <div className="snd-swipe-container">
             <div className="snd-swipe-track" ref={trackRef}>
               <span className="snd-swipe-text" style={textStyle}>Swipe to Send</span>
-              <div className={swipeThumbClass} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} style={thumbStyle}></div>
+              <div className={swipeThumbClass} aria-disabled={sent || isSubmitting} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} style={thumbStyle}></div>
             </div>
           </div>
         </div>

@@ -1,23 +1,30 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { authFetch } from "./apiClient";
 
 function useP2PListings(side, filters) {
   var [listings, setListings] = useState([]);
   var [isLoading, setIsLoading] = useState(true);
+  var requestRef = useRef(0);
 
   var refresh = useCallback(function () {
+    var request = ++requestRef.current;
     var params = new URLSearchParams();
     params.set("side", side);
     if (filters.assetClass) params.set("assetClass", filters.assetClass);
     if (filters.asset) params.set("asset", filters.asset);
     if (filters.amountUsd) params.set("amountUsd", filters.amountUsd);
     if (filters.officialOnly) params.set("official", "true");
+    setIsLoading(true);
     return authFetch("/p2p/listings?" + params.toString())
-      .then(function (res) { setListings(res || []); setIsLoading(false); })
-      .catch(function () { setIsLoading(false); });
+      .then(function (res) { if (request === requestRef.current) setListings(res || []); })
+      .catch(function () {})
+      .finally(function () { if (request === requestRef.current) setIsLoading(false); });
   }, [side, filters.assetClass, filters.asset, filters.amountUsd, filters.officialOnly]);
 
-  useEffect(function () { refresh(); }, [refresh]);
+  useEffect(function () {
+    refresh();
+    return function () { requestRef.current += 1; };
+  }, [refresh]);
 
   return { listings: listings, isLoading: isLoading, refresh: refresh };
 }
@@ -42,11 +49,17 @@ function useMerchantStatus() {
 
 function useMyDeals(activeOnly) {
   var [deals, setDeals] = useState([]);
+  var requestRef = useRef(0);
   var refresh = useCallback(function () {
+    var request = ++requestRef.current;
     return authFetch("/p2p/deals/my?status=" + (activeOnly ? "active" : "history"))
-      .then(function (res) { setDeals(res || []); }).catch(function () {});
+      .then(function (res) { if (request === requestRef.current) setDeals(res || []); }).catch(function () {});
   }, [activeOnly]);
-  useEffect(function () { refresh(); var iv = setInterval(refresh, 8000); return function () { clearInterval(iv); }; }, [refresh]);
+  useEffect(function () {
+    refresh();
+    var iv = setInterval(refresh, 8000);
+    return function () { requestRef.current += 1; clearInterval(iv); };
+  }, [refresh]);
   return { deals: deals, refresh: refresh };
 }
 
@@ -56,8 +69,9 @@ async function createListing(payload) {
 async function closeListing(listingId) {
   return authFetch("/p2p/listings/close", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ listingId: listingId }) });
 }
-async function fetchMarketPrice(assetClass, asset) {
-  return authFetch("/p2p/market-price?assetClass=" + assetClass + "&asset=" + asset);
+async function fetchMarketPrice(assetClass, asset, options) {
+  var params = new URLSearchParams({ assetClass: assetClass, asset: asset });
+  return authFetch("/p2p/market-price?" + params.toString(), options);
 }
 async function becomeMerchant() {
   return authFetch("/p2p/merchant/apply", { method: "POST" });
@@ -75,11 +89,14 @@ async function cancelDeal(dealId) {
   return authFetch("/p2p/deals/cancel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dealId: dealId }) });
 }
 async function fetchDealDetail(dealId) {
-  return authFetch("/p2p/deals/detail?id=" + dealId);
+  return authFetch("/p2p/deals/detail?id=" + encodeURIComponent(dealId));
+}
+async function fetchListingDetail(listingId, options) {
+  return authFetch("/p2p/listings/detail?id=" + encodeURIComponent(listingId), options);
 }
 
 export {
   useP2PListings, useMyListings, useMerchantStatus, useMyDeals,
   createListing, closeListing, fetchMarketPrice, becomeMerchant, withdrawMerchantDeposit,
-  createDeal, confirmDeal, cancelDeal, fetchDealDetail
+  createDeal, confirmDeal, cancelDeal, fetchDealDetail, fetchListingDetail
 };

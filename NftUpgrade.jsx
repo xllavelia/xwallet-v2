@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { authFetch } from "./apiClient";
 import { useNftState } from "./useNft";
@@ -90,12 +90,35 @@ export default function NftUpgrade() {
   const [result, setResult] = useState(null);
   const [confirm, setConfirm] = useState(false);
   const [toast, showToast] = useNftToast();
+  const timersRef = useRef(new Set());
+  const wheelTimerRef = useRef(null);
+  const mountedRef = useRef(true);
+  const spinRef = useRef(false);
 
   const items = ((state && state.items) || []).filter(function (it) { return !it.listingId; });
   const source = view ? view.item : items.find(function (it) { return it.id === sourceId; }) || null;
   const target = view && targetId ? view.targets.find(function (t) { return t.templateId === targetId; }) || null : null;
   const groups = view ? groupTargets(view.targets) : [];
   const busy = spin || land || burst;
+
+  function later(fn, ms) {
+    var timer = window.setTimeout(function () {
+      timersRef.current.delete(timer);
+      fn();
+    }, ms);
+    timersRef.current.add(timer);
+    return timer;
+  }
+
+  useEffect(function () {
+    mountedRef.current = true;
+    return function () {
+      mountedRef.current = false;
+      timersRef.current.forEach(function (timer) { window.clearTimeout(timer); });
+      timersRef.current.clear();
+      if (wheelTimerRef.current) window.clearTimeout(wheelTimerRef.current);
+    };
+  }, []);
 
   useEffect(function () {
     if (!sourceId) return undefined;
@@ -115,7 +138,11 @@ export default function NftUpgrade() {
   function resetWheel() {
     setNoAnim(true);
     setAngle(0);
-    window.setTimeout(function () { setNoAnim(false); }, 40);
+    if (wheelTimerRef.current) window.clearTimeout(wheelTimerRef.current);
+    wheelTimerRef.current = window.setTimeout(function () {
+      wheelTimerRef.current = null;
+      if (mountedRef.current) setNoAnim(false);
+    }, 40);
   }
 
   function pickSource(item) {
@@ -128,6 +155,7 @@ export default function NftUpgrade() {
   }
 
   function again() {
+    spinRef.current = false;
     setBurst(false);
     setLand(false);
     setResult(null);
@@ -138,32 +166,38 @@ export default function NftUpgrade() {
   }
 
   function run() {
-    if (!source || !target || busy) return;
+    if (!source || !target || busy || spinRef.current) return;
+    spinRef.current = true;
     setConfirm(false);
     setLand(false);
     setSpin(true);
     // Круг, тики и сектор выигрыша неподвижны — вращается только стрелка.
     const from = Math.ceil(angle / 360) * 360;
     upgrade(source.id, target.templateId).then(function (r) {
+      if (!mountedRef.current) return;
       setAngle(from + 360 * TURNS + needleAngle(r.chance, r.roll));
-      window.setTimeout(function () {
+      later(function () {
+        if (!mountedRef.current) return;
         setSpin(false);
         setLand(true);
         haptic(r.won);
-        window.setTimeout(function () { setLand(false); }, 700);
+        later(function () { if (mountedRef.current) setLand(false); }, 700);
         if (!r.won) {
           // Даём стрелке осесть, и только потом показываем карточку.
-          window.setTimeout(function () { setResult(r); }, 520);
+          later(function () { if (mountedRef.current) setResult(r); }, 520);
           return;
         }
         // Сначала короткий залп на колесе, потом карточка результата.
         setBurst(true);
-        window.setTimeout(function () {
+        later(function () {
+          if (!mountedRef.current) return;
           setBurst(false);
           setResult(r);
         }, 1400);
       }, spinWait());
     }).catch(function (e) {
+      spinRef.current = false;
+      if (!mountedRef.current) return;
       setSpin(false);
       showToast(false, e && e.message ? e.message : "Upgrade failed");
     });

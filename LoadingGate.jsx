@@ -2,11 +2,11 @@ import React, { useState, useEffect } from "react";
 import { useWalletBalance } from "./useWallet";
 import { useAccount } from "./useAccount";
 
-const LoadingGate = (props) => {
+const LoadingGateFrame = ({ onDone }) => {
   var { wallet, isLoading } = useWalletBalance();
   const { account } = useAccount();
 
-  var [phase, setPhase] = useState("intro"); // "intro" | "welcome" | "done"
+  var [phase, setPhase] = useState("intro"); // "intro" | "welcome"
   var [collapsing, setCollapsing] = useState(false);
 
   var balanceReady = !isLoading && wallet && typeof wallet.balance === "number";
@@ -22,31 +22,26 @@ const LoadingGate = (props) => {
     if (phase === "welcome" && balanceReady) {
       setCollapsing(true);
       var timer = setTimeout(function () {
-        setPhase("done");
+        onDone();
       }, 10);
       return function () { clearTimeout(timer); };
     }
-  }, [phase, balanceReady]);
-
-  if (phase === "done") {
-    return props.children;
-  }
+  }, [phase, balanceReady, onDone]);
 
   var username = (wallet && wallet.username) || "";
 
   return (
-    <div className="lg-root">   
-    
+    <div className="lg-root">
+
     <div className="welcome-block">
               <h1>Welcome! <br /> <span>{account?.username}</span></h1>
             </div>
-            
+
       <div className={"lg-frame " + (phase === "intro" ? "lg-frame-intro" : "lg-frame-welcome") + (collapsing ? " lg-frame-collapsing" : "")}>
- 
+
         {phase === "intro" && (
             <div>
-        
-         
+
           <div className="lg-intro">
             <div className="lg-orb lg-orb-1"></div>
             <div className="lg-orb lg-orb-2"></div>
@@ -56,8 +51,8 @@ const LoadingGate = (props) => {
             <div className="lg-burst">
               <div className="lg-burst-core"></div>
             </div>
-          </div>  
-           </div>
+          </div>
+         </div>
         )}
 
         {/* {phase === "welcome" && (
@@ -75,5 +70,14 @@ const LoadingGate = (props) => {
   );
 };
 
-export default LoadingGate;
+const LoadingGate = (props) => {
+  var [done, setDone] = useState(false);
 
+  if (done) {
+    return props.children;
+  }
+
+  return <LoadingGateFrame onDone={() => setDone(true)} />;
+};
+
+export default LoadingGate;

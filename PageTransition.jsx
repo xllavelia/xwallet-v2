@@ -124,6 +124,16 @@ function PageTransition({ children }) {
     setOffset(0);
   }, [closePage]);
 
+  const handleTouchCancel = useCallback(() => {
+    if (!draggingRef.current || closingRef.current) return;
+    draggingRef.current = false;
+    suppressClick.current = true;
+    velocity.current = 0;
+    offsetRef.current = 0;
+    setDragging(false);
+    setOffset(0);
+  }, []);
+
   useEffect(() => {
     const dragZone = dragZoneRef.current;
     if (!dragZone) return;
@@ -133,7 +143,7 @@ function PageTransition({ children }) {
     dragZone.addEventListener("touchstart", handleTouchStart, options);
     dragZone.addEventListener("touchmove", handleTouchMove, options);
     dragZone.addEventListener("touchend", handleTouchEnd);
-    dragZone.addEventListener("touchcancel", handleTouchEnd);
+    dragZone.addEventListener("touchcancel", handleTouchCancel);
 
     dragZone.addEventListener("mousedown", handleTouchStart);
     window.addEventListener("mousemove", handleTouchMove, options);
@@ -143,7 +153,7 @@ function PageTransition({ children }) {
       dragZone.removeEventListener("touchstart", handleTouchStart);
       dragZone.removeEventListener("touchmove", handleTouchMove);
       dragZone.removeEventListener("touchend", handleTouchEnd);
-      dragZone.removeEventListener("touchcancel", handleTouchEnd);
+      dragZone.removeEventListener("touchcancel", handleTouchCancel);
 
       dragZone.removeEventListener("mousedown", handleTouchStart);
       window.removeEventListener("mousemove", handleTouchMove);
@@ -151,7 +161,7 @@ function PageTransition({ children }) {
     };
     // handleTouchStart/Move/End стабильны за счёт useCallback,
     // так что слушатели вешаются один раз и не пересоздаются на каждый рендер
-  }, [handleTouchStart, handleTouchMove, handleTouchEnd]);
+  }, [handleTouchStart, handleTouchMove, handleTouchEnd, handleTouchCancel]);
 
   return (
     <div

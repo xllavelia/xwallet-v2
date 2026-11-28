@@ -7,9 +7,14 @@ function useSlots() {
   var [state, setState] = useState(null);
   var [busy, setBusy] = useState(false);
   var stateAtRef = useRef(0);
+  var requestRef = useRef(0);
+  var mutationRef = useRef(0);
 
   var refresh = useCallback(function () {
+    if (mutationRef.current > 0) return Promise.resolve();
+    var request = ++requestRef.current;
     return authFetch("/slots/state").then(function (data) {
+      if (request !== requestRef.current) return;
       stateAtRef.current = Date.now();
       setState(data);
     });
@@ -32,6 +37,8 @@ function useSlots() {
   }, []);
 
   var act = useCallback(function (action, payload) {
+    var request = ++requestRef.current;
+    mutationRef.current += 1;
     setBusy(true);
     return authFetch("/slots/action", {
       method: "POST",
@@ -39,11 +46,16 @@ function useSlots() {
       body: JSON.stringify(Object.assign({ action: action }, payload || {}))
     })
       .then(function (data) {
-        stateAtRef.current = Date.now();
-        setState(data);
+        if (request === requestRef.current) {
+          stateAtRef.current = Date.now();
+          setState(data);
+        }
         return data;
       })
-      .finally(function () { setBusy(false); });
+      .finally(function () {
+        mutationRef.current -= 1;
+        setBusy(false);
+      });
   }, []);
 
   return {

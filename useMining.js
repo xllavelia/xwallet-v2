@@ -5,14 +5,20 @@ export function useMining() {
   var [state, setState] = useState(null);
   var [error, setError] = useState(null);
   var stateAtRef = useRef(Date.now());
+  var requestRef = useRef(0);
+  var mutationRef = useRef(0);
 
   var refresh = useCallback(function () {
+    if (mutationRef.current > 0) return Promise.resolve();
+    var request = ++requestRef.current;
     return authFetch("/mining/state").then(function (data) {
+      if (request !== requestRef.current) return;
       stateAtRef.current = Date.now();
       setState(data);
       setError(null);
       return data;
     }).catch(function (err) {
+      if (request !== requestRef.current) return;
       setError(err.message);
       throw err;
     });
@@ -25,9 +31,13 @@ export function useMining() {
   }, [refresh]);
 
   function post(path, body) {
+    requestRef.current += 1;
+    mutationRef.current += 1;
     return authFetch(path, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body || {})
+    }).finally(function () {
+      mutationRef.current -= 1;
     }).then(refresh);
   }
 

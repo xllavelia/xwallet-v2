@@ -42,6 +42,9 @@ const Ticket = () => {
   var openBusyRef = useRef(false);
   var phaseRef = useRef("idle");
   var noticeTimerRef = useRef(null);
+  var timersRef = useRef(new Set());
+  var mountedRef = useRef(true);
+  var buyingRef = useRef(false);
 
   var packs = serverState ? serverState.packs : [];
   var selPack = null;
@@ -54,13 +57,31 @@ const Ticket = () => {
     setPhase(p);
   }
 
+  function later(fn, ms) {
+    var timer = setTimeout(function () {
+      timersRef.current.delete(timer);
+      fn();
+    }, ms);
+    timersRef.current.add(timer);
+    return timer;
+  }
+
+  useEffect(function () {
+    mountedRef.current = true;
+    return function () {
+      mountedRef.current = false;
+      timersRef.current.forEach(function (timer) { clearTimeout(timer); });
+      timersRef.current.clear();
+    };
+  }, []);
+
   function showNotice(kind, text) {
     setNotice({ kind: kind, text: text });
   }
 
   function loadState() {
     return authFetch("/ticket/state").then(function (data) {
-      setServerState(data);
+      if (mountedRef.current) setServerState(data);
     }).catch(function () {});
   }
 
@@ -107,7 +128,8 @@ const Ticket = () => {
   }
 
   async function handleBuy(pack) {
-    if (buying) return;
+    if (buyingRef.current) return;
+    buyingRef.current = true;
     setBuying(pack.rarity);
     try {
       await authFetch("/ticket/buy", {
@@ -115,14 +137,16 @@ const Ticket = () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rarity: pack.rarity })
       });
+      if (!mountedRef.current) return;
       refreshWallet();
       if (!selected) setSelected(pack.rarity);
       showNotice("ok", pack.displayName + " pack — " + pack.ticketCount + " tickets added");
       await loadState();
     } catch (err) {
-      showNotice("err", err.message);
+      if (mountedRef.current) showNotice("err", err.message);
     } finally {
-      setBuying(null);
+      buyingRef.current = false;
+      if (mountedRef.current) setBuying(null);
     }
   }
 
@@ -134,10 +158,11 @@ const Ticket = () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ rarity: selected })
     }).then(function (res) {
+      if (!mountedRef.current) return;
       resultRef.current = res;
       refreshWallet();
     }).catch(function (err) {
-      resultRef.current = { error: true, message: err.message };
+      if (mountedRef.current) resultRef.current = { error: true, message: err.message };
     }).finally(function () {
       openBusyRef.current = false;
     });
@@ -158,23 +183,34 @@ const Ticket = () => {
     if (el) {
       el.style.transform = "translate(" + (d.dx * 0.3) + "px, " + d.dy + "px) rotate(" + (d.dx * 0.05) + "deg)";
     }
-    if (!d.fired && Math.abs(d.dy) > 70) {
-      d.fired = true;
-      fireOpen();
-    }
   }
 
   function onPointerUp() {
     var d = dragRef.current;
+    if (!d.active) return;
     d.active = false;
     if (phaseRef.current !== "idle") return;
     var el = topRef.current;
     if (d.fired || Math.abs(d.dy) > 70) {
+      fireOpen();
       startTear(d.dy, d.dx);
     } else if (el) {
       el.style.transition = "transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1.1)";
       el.style.transform = "translate(0px, 0px) rotate(0deg)";
-      setTimeout(function () {
+      later(function () {
+        if (topRef.current) topRef.current.style.transition = "";
+      }, 260);
+    }
+  }
+
+  function onPointerCancel() {
+    dragRef.current.active = false;
+    if (phaseRef.current !== "idle") return;
+    var el = topRef.current;
+    if (el) {
+      el.style.transition = "transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1.1)";
+      el.style.transform = "translate(0px, 0px) rotate(0deg)";
+      later(function () {
         if (topRef.current) topRef.current.style.transition = "";
       }, 260);
     }
@@ -190,14 +226,15 @@ const Ticket = () => {
       el.style.transform = "translate(" + (dx * 2.2) + "px, " + (dir * Math.max(260, Math.abs(dy) * 3)) + "px) rotate(" + (dir * (8 + Math.abs(dx) * 0.08)) + "deg)";
       el.style.opacity = "0";
     }
-    setTimeout(function () { finishTear(0); }, 430);
+    later(function () { finishTear(0); }, 430);
   }
 
   function finishTear(attempt) {
+    if (!mountedRef.current) return;
     var res = resultRef.current;
     if (!res) {
       if (attempt < 30) {
-        setTimeout(function () { finishTear(attempt + 1); }, 60);
+        later(function () { finishTear(attempt + 1); }, 60);
         return;
       }
       showNotice("err", "could not open ticket");
@@ -219,7 +256,8 @@ const Ticket = () => {
   function advance() {
     if (phaseRef.current !== "revealed") return;
     setPhaseBoth("switching");
-    setTimeout(function () {
+    later(function () {
+      if (!mountedRef.current) return;
       setOpened(null);
       resultRef.current = null;
       setPhaseBoth("idle");
@@ -303,7 +341,7 @@ const Ticket = () => {
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
-                onPointerCancel={onPointerUp}
+                onPointerCancel={onPointerCancel}
               >
                 <div className="tk-top-half">
                   <span className="tk-rarity">{display.name}</span>

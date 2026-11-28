@@ -12,11 +12,7 @@ const P2PDeals = () => {
   var { deals } = useMyDeals(activeTab === "active");
 
 function roadDealState(d) {
-  navigate(-1);
-
-  setTimeout(function () {
-    navigate("/p2pdeal", { state: { dealId: d.id } });
-  }, 100);
+  navigate("/p2pdeal?dealId=" + encodeURIComponent(d.id));
 }
 
   return (

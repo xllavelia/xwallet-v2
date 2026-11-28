@@ -1,0 +1,1 @@
+var S=["BTC","ETH","SOL","TON"],A=["AAPL","MSFT","GOOGL","AMZN","NVDA","META","TSLA","AVGO","ORCL","CRM","ADBE","NFLX","AMD","INTC","CSCO","IBM","UBER","SHOP","SPOT","PYPL"],l=[{id:"all",label:"All"},{id:"crypto",label:"Crypto"},{id:"stock",label:"Stocks"},{id:"lavx",label:"LAVX"}];export{l as A,S as C,A as S};

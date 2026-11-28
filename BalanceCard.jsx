@@ -42,12 +42,12 @@ function CompactCardInfo({ design, owner, opened, title, balance, cardType, card
   return <div className="xcd3-scene">
     <h1 id="xcd-title" className="xcd3-sr">{title}</h1>
     <motion.div className="xcd3-stage"
-      initial={reducedMotion ? false : { opacity: 0, y: 82, scale: .82, rotateX: 26, rotateZ: -1.4 }}
-      animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0, rotateZ: 0 }}
-      exit={reducedMotion ? undefined : { opacity: 0, y: 28, scale: .94, transition: { duration: 0.24, ease: [0.4, 0, 1, 1] } }}
-      transition={{ duration: reducedMotion ? 0 : 0.86, ease: [0.16, 1, 0.3, 1] }}>
+      initial={reducedMotion ? false : { y: 46, scale: .9, rotateX: 14 }}
+      animate={{ y: 0, scale: 1, rotateX: 0 }}
+      exit={reducedMotion ? undefined : { y: 20, scale: .96, transition: { duration: 0.22, ease: [0.4, 0, 1, 1] } }}
+      transition={{ duration: reducedMotion ? 0 : 0.62, ease: [0.16, 1, 0.3, 1] }}>
       <motion.div className="xcd3-card" animate={{ rotateY: flipped ? 180 : 0 }}
-        transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 100, damping: 14, mass: 1 }}>
+        transition={reducedMotion ? { duration: 0 } : { duration: 0.6, ease: [0.32, 0.72, 0, 1] }}>
         <div className="xcd3-face xcd3-front" inert={flipped || undefined}>
           <button type="button" className="xcd3-front-tap" onClick={() => setFlipped(true)} aria-label="Show card details">
             <AccountArt {...design} owner={owner} opened={opened} className="xcd3-art" />
@@ -73,7 +73,7 @@ function CompactCardInfo({ design, owner, opened, title, balance, cardType, card
     <motion.p className="xcd3-hint"
       initial={reducedMotion ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reducedMotion ? 0 : 0.45, delay: reducedMotion ? 0 : 0.34, ease: [0.22, 1, 0.36, 1] }}>Tap the card to flip · Tap outside to close</motion.p>
+      transition={{ duration: reducedMotion ? 0 : 0.4, delay: reducedMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}>Tap the card to flip · Tap outside to close</motion.p>
     {error && <p className="xcd-error xcd3-line" role="alert">{error}</p>}
     {message && <p className="xcd-success xcd3-line" role="status">{message}</p>}
   </div>;

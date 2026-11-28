@@ -325,8 +325,8 @@ const Welcome = () => {
                   ) : (
                     <>
                       <div className="wlc-field">
-                        <label className="wlc-label" htmlFor="wlc-login-id">Player ID</label>
-                        <input id="wlc-login-id" className="wlc-input" type="text" inputMode="numeric" autoComplete="username" maxLength={6} placeholder="6-digit ID" value={loginId} onChange={e => setLoginId(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+                        <label className="wlc-label" htmlFor="wlc-login-id">Username or Player ID</label>
+                        <input id="wlc-login-id" className="wlc-input" type="text" autoComplete="username" placeholder="Username or 6-digit ID" value={loginId} onChange={e => setLoginId(e.target.value)} />
                       </div>
                       <div className="wlc-field">
                         <label className="wlc-label" htmlFor="wlc-login-password">Password</label>

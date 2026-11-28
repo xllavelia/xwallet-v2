@@ -54,24 +54,33 @@ const fact = (label, value, tone) => ({ label, value, tone });
 function useHistoryData() {
   const [state, setState] = useState({ data: null, errors: [], loading: true });
   const [revision, setRevision] = useState(0);
+  const requestRef = useRef(0);
+  const inFlightRef = useRef(false);
   useEffect(() => {
     let alive = true;
     const load = async () => {
-      const results = await Promise.all(Object.entries(ENDPOINTS).map(async ([key, path]) => {
-        try { return { key, value: await authFetch(path) }; }
-        catch { return { key, failed: true }; }
-      }));
-      if (!alive) return;
-      const data = {}, errors = [];
-      results.forEach(result => {
-        if (result.failed) errors.push(result.key);
-        else data[result.key] = result.value;
-      });
-      if (!data.activity || !Array.isArray(data.activity.events) || !Array.isArray(data.activity.ticketPacks)) {
-        if (!errors.includes("activity")) errors.push("activity");
-        delete data.activity;
+      if (inFlightRef.current) return;
+      inFlightRef.current = true;
+      const request = ++requestRef.current;
+      try {
+        const results = await Promise.all(Object.entries(ENDPOINTS).map(async ([key, path]) => {
+          try { return { key, value: await authFetch(path) }; }
+          catch { return { key, failed: true }; }
+        }));
+        if (!alive || request !== requestRef.current) return;
+        const data = {}, errors = [];
+        results.forEach(result => {
+          if (result.failed) errors.push(result.key);
+          else data[result.key] = result.value;
+        });
+        if (!data.activity || !Array.isArray(data.activity.events) || !Array.isArray(data.activity.ticketPacks)) {
+          if (!errors.includes("activity")) errors.push("activity");
+          delete data.activity;
+        }
+        setState({ data, errors, loading: false });
+      } finally {
+        if (request === requestRef.current) inFlightRef.current = false;
       }
-      setState({ data, errors, loading: false });
     };
     load();
     const onVisible = () => { if (document.visibilityState === "visible") load(); };
@@ -79,6 +88,8 @@ function useHistoryData() {
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
+      requestRef.current += 1;
+      inFlightRef.current = false;
       window.removeEventListener("focus", onVisible);
       document.removeEventListener("visibilitychange", onVisible);
     };
@@ -228,7 +239,7 @@ function DialogFrame({ title, chart = false, onClose, children }) {
     </div>, document.body
   );
 }
-function DetailOverlay({ event, onClose, onNavigate, onPositionClose }) {
+function DetailOverlay({ event, onClose, onNavigate, onPositionClose, closing }) {
   const cash = isCash(event), tone = cash ? toneOf(event.amount) : "neutral";
   const nav = event.source === "nft" || event.asset === "NFT" || event.nav?.path?.startsWith("/nft") ? null : event.nav;
   const receipt = event.source === "transfers" && nav?.path === "/sendcheck";
@@ -253,7 +264,7 @@ function DetailOverlay({ event, onClose, onNavigate, onPositionClose }) {
       {timeline.length ? <div className="hm-timeline">{timeline.map((row, index) => <div className="hm-fact" key={row.label + index}><span className="hm-fact-label">{row.label}</span><span className="hm-fact-value">{row.value}</span></div>)}</div> : null}
       {nav || event.live ? <div className="hm-foot">
         {nav ? <button type="button" className={receipt ? "hm-btn hm-btn-primary hm-btn-receipt" : "hm-btn hm-btn-ghost"} onClick={() => onNavigate(nav)}>{receipt ? "View receipt" : "Open " + sourceLabel(event.source)}</button> : null}
-        {event.live ? <><button type="button" className="hm-btn hm-btn-ghost" onClick={() => onNavigate({ path: "/trade", state: { coin: event.title } })}>Chart</button><button type="button" className="hm-btn hm-btn-danger" disabled={!event.markPrice} onClick={() => onPositionClose(event)}>Close position</button></> : null}
+        {event.live ? <><button type="button" className="hm-btn hm-btn-ghost" onClick={() => onNavigate({ path: "/trade", state: { coin: event.title } })}>Chart</button><button type="button" className="hm-btn hm-btn-danger" disabled={!event.markPrice || closing} onClick={() => onPositionClose(event)}>{closing ? "Closing..." : "Close position"}</button></> : null}
       </div> : null}
     </DialogFrame>
   );
@@ -354,6 +365,8 @@ function History() {
   const { data, errors, loading, refresh } = useHistoryData();
   const [category, setCategory] = useState("all"), [selected, setSelected] = useState(null), [chart, setChart] = useState(null);
   const [view, setView] = useState("activity"), [livePrices, setLivePrices] = useState({}), [actionError, setActionError] = useState("");
+  const [closingId, setClosingId] = useState(null);
+  const closingRef = useRef(false);
   const visibility = useHistoryVisibility();
   const events = useMemo(() => buildActivity(data), [data]);
   // Финансовые итоги считаются по исходным событиям, независимо от локального скрытия.
@@ -397,8 +410,20 @@ function History() {
   const select = event => { setActionError(""); setChart(null); setSelected(event); };
   const onNavigate = nav => { setSelected(null); navigate(nav.path, nav.state ? { state: nav.state } : undefined); };
   const onPositionClose = async event => {
-    try { await closePosition(event.position.id, event.markPrice); setSelected(null); refresh(); }
-    catch { setActionError("Could not close position. Please try again."); }
+    if (closingRef.current || !event.markPrice) return;
+    closingRef.current = true;
+    setClosingId(event.position.id);
+    setActionError("");
+    try {
+      await closePosition(event.position.id, event.markPrice);
+      setSelected(null);
+      refresh();
+    } catch {
+      setActionError("Could not close position. Please try again.");
+    } finally {
+      closingRef.current = false;
+      setClosingId(null);
+    }
   };
   return <div className="HistoryContent"><div className="history-screen"><div className="history-header"><h1>History</h1></div><div className="history-content">
     <div className="hsum-row"><button type="button" className="hsum-card hsum-card-tap" disabled={loading || incomplete} onClick={() => setChart("out")}><span className="hsum-value hsum-value-neg">{loading ? "…" : incomplete ? "—" : money(flow.outTotal)}</span><span className="hsum-label">Spent this month</span></button><button type="button" className="hsum-card hsum-card-tap" disabled={loading || incomplete} onClick={() => setChart("in")}><span className="hsum-value hsum-value-pos">{loading ? "…" : incomplete ? "—" : money(flow.inTotal)}</span><span className="hsum-label">Earned this month</span></button></div>
@@ -408,7 +433,7 @@ function History() {
     {category === "mining" ? <p className="hm-history-hint">Mining stores lifetime totals, not dated income. These totals are not assigned to this month.</p> : null}
     {loading ? <div className="hlist-empty">Loading history…</div> : !groups.length ? <div className="hlist-empty">No recorded activity</div> : groups.map(group => <section className="hgrp" key={group.key}><div className="hgrp-header"><span className="hgrp-label">{group.label}</span></div>{group.events.map(event => <EventRow key={event.id} event={event} onSelect={select}/>)}</section>)}
   </div></div>
-    {selected ? <><DetailOverlay event={selected.live ? liveEvents.find(event => event.id === selected.id) || selected : selected} onClose={() => setSelected(null)} onNavigate={onNavigate} onPositionClose={onPositionClose}/>{actionError ? <div className="hm-action-error" role="alert">{actionError}</div> : null}</> : null}
+    {selected ? <><DetailOverlay event={selected.live ? liveEvents.find(event => event.id === selected.id) || selected : selected} onClose={() => setSelected(null)} onNavigate={onNavigate} onPositionClose={onPositionClose} closing={closingId === selected.position?.id}/>{actionError ? <div className="hm-action-error" role="alert">{actionError}</div> : null}</> : null}
     {chart ? <FlowOverlay flow={flow} initialMode={chart} onClose={() => setChart(null)} onSelect={event => select({ ...event, amount: event.dir === "out" ? -event.amount : event.amount })} coverage={coverage} visibility={visibility}/> : null}
   </div>;
 }

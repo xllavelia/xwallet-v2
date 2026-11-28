@@ -1,6 +1,6 @@
-import React, { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { createDeal } from "./useP2P";
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
+import { createDeal, fetchListingDetail } from "./useP2P";
 import { backToP2PMarket } from "./p2pNav";
 import { Icon } from "./icons";
 
@@ -9,17 +9,48 @@ function ChevronLeft() { return <Icon name="back" size={20} />; }
 const P2PListingDetail = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  var listing = location.state && location.state.listing;
-
+  const [searchParams] = useSearchParams();
+  var listingId = searchParams.get("listingId");
+  var initialListing = location.state && location.state.listing;
+  var [listing, setListing] = useState(initialListing || null);
+  var [isLoading, setIsLoading] = useState(!initialListing);
+  var [loadError, setLoadError] = useState("");
   var [amount, setAmount] = useState("");
   var [isSubmitting, setIsSubmitting] = useState(false);
   var [statusMsg, setStatusMsg] = useState(null);
+  var submittingRef = useRef(false);
+
+  useEffect(function () {
+    if (!listingId) return undefined;
+    var active = true;
+    var controller = new AbortController();
+    setIsLoading(true);
+    setLoadError("");
+    fetchListingDetail(listingId, { signal: controller.signal }).then(function (data) {
+      if (!active) return;
+      setListing(data);
+    }).catch(function (err) {
+      if (!active) return;
+      setListing(null);
+      setLoadError(err.message || "Listing not found");
+    }).finally(function () {
+      if (active) setIsLoading(false);
+    });
+    return function () {
+      active = false;
+      controller.abort();
+    };
+  }, [listingId]);
+
+  if (isLoading) {
+    return <div className="p2p-page"><div className="p2p-empty"><span className="p2p-empty-sub">Loading listing...</span></div></div>;
+  }
 
   if (!listing) {
     return (
       <div className="p2p-page">
         <div className="p2p-empty">
-          <span className="p2p-empty-title">Listing not found</span>
+          <span className="p2p-empty-title">{loadError || "Listing not found"}</span>
           <button className="p2p-primary-btn" style={{ marginTop: 12 }} onClick={() => navigate("/p2p")}>Back to Market</button>
         </div>
       </div>
@@ -31,15 +62,17 @@ const P2PListingDetail = () => {
   var inRange = usdAmount >= listing.minAmountUsd && usdAmount <= listing.maxAmountUsd;
 
   async function handleReview() {
-    if (usdAmount <= 0 || !inRange || isSubmitting) return;
+    if (submittingRef.current || usdAmount <= 0 || !inRange) return;
+    submittingRef.current = true;
     setIsSubmitting(true);
     setStatusMsg(null);
     try {
       var result = await createDeal(listing.id, usdAmount);
-      navigate("/p2pdeal", { state: { dealId: result.dealId } });
+      navigate("/p2pdeal?dealId=" + encodeURIComponent(result.dealId));
     } catch (err) {
       setStatusMsg(err.message);
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   }

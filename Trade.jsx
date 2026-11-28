@@ -16,7 +16,10 @@ const Trade = () => {
   const chartContainerRef = useRef(null);
   const candleSeriesRef   = useRef(null);
   const priceLineRefs     = useRef([]);
+  const closingRef        = useRef(new Set());
+  const toastTimerRef     = useRef(null);
   const [xpToast, setXpToast] = useState(null);
+  const [closingId, setClosingId] = useState(null);
 
   const currentCoin = location.state && location.state.coin ? location.state.coin : 'BTC';
   const symbol      = currentCoin + 'USDT';
@@ -67,6 +70,7 @@ const balance = activeCard ? activeCard.balance : wallet.balance;
     return {
       id:                pos.id,
       tradeId:           pos.tradeId,
+      coin:              pos.coin,
       type:              pos.type,
       leverage:          pos.leverage,
       entryPrice:        pos.entryPrice,
@@ -101,7 +105,9 @@ const balance = activeCard ? activeCard.balance : wallet.balance;
     ? 'TP +' + activePanel.autoCloseTarget + '%' : 'Off';
 
 function handleClose(posId) {
-  if (numericPrice <= 0) return;
+  if (numericPrice <= 0 || closingRef.current.has(posId)) return;
+  closingRef.current.add(posId);
+  setClosingId(posId);
   closePosition(posId, numericPrice).then(function(result) {
     refresh();
     var messages = [];
@@ -109,8 +115,16 @@ function handleClose(posId) {
     if (result && result.cashbackAwarded > 0) messages.push('+$' + result.cashbackAwarded.toFixed(2) + ' cashback');
     if (messages.length > 0) {
       setXpToast(messages.join(' · '));
-      setTimeout(function() { setXpToast(null); }, 2400);
+      clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = setTimeout(function() { setXpToast(null); }, 2400);
     }
+  }).catch(function(err) {
+    setXpToast(err.message || 'Could not close position. Please try again.');
+    clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(function() { setXpToast(null); }, 3000);
+  }).finally(function() {
+    closingRef.current.delete(posId);
+    setClosingId(function(current) { return current === posId ? null : current; });
   });
   setActivePosId(null);
 }
@@ -147,10 +161,14 @@ function handleClose(posId) {
       priceFormat: { type: 'volume' }, priceScaleId: '', scaleMargins: { top: 0.82, bottom: 0 }
     });
     candleSeriesRef.current = cs;
+    const controller = new AbortController();
+    let active = true;
     const fetchData = async () => {
       try {
-        const res  = await fetch('https://api.binance.com/api/v3/klines?symbol=' + symbol + '&interval=' + timeframe + '&limit=150');
+        const res  = await fetch('https://api.binance.com/api/v3/klines?symbol=' + symbol + '&interval=' + timeframe + '&limit=150', { signal: controller.signal });
+        if (!res.ok) throw new Error('Chart request failed');
         const data = await res.json();
+        if (!active) return;
         const candles = []; const volumes = [];
         data.forEach(function(d) {
           var t = d[0]/1000, o = parseFloat(d[1]), h = parseFloat(d[2]), l = parseFloat(d[3]), c = parseFloat(d[4]), v = parseFloat(d[5]);
@@ -165,11 +183,18 @@ function handleClose(posId) {
           setPriceChange((ch > 0 ? '+' : '') + ch.toFixed(2) + '%');
           setIsPositive(ch >= 0);
         }
-      } catch(err) { console.error(err); }
+      } catch(err) { if (active && err.name !== 'AbortError') console.error(err); }
     };
     fetchData();
     var iv = setInterval(fetchData, 30000);
-    return function() { clearInterval(iv); chart.remove(); candleSeriesRef.current = null; priceLineRefs.current = []; };
+    return function() {
+      active = false;
+      controller.abort();
+      clearInterval(iv);
+      chart.remove();
+      candleSeriesRef.current = null;
+      priceLineRefs.current = [];
+    };
   }, [symbol, timeframe, currentCoin]);
 
   useEffect(function() {
@@ -189,7 +214,10 @@ function handleClose(posId) {
 
 useEffect(function() {
   var iv = setInterval(function() { setNowTick(Date.now()); }, 1000);
-  return function() { clearInterval(iv); };
+  return function() {
+    clearInterval(iv);
+    clearTimeout(toastTimerRef.current);
+  };
 }, []);
 
 function formatCountdown(expiresAt) {
@@ -271,8 +299,8 @@ function timeTradeLiveResult(t) {
               <button className="et-pma-dup" onClick={() => { navigate('/order', { state: { coin: activePanel.coin, type: activePanel.type, price: currentPrice, change: priceChange, leverage: activePanel.leverage, amount: activePanel.amount } }); setActivePosId(null); }}>
                 Duplicate
               </button>
-              <button className="et-pma-close" onClick={() => handleClose(activePanel.id)}>
-                Close Position
+              <button className="et-pma-close" disabled={closingId === activePanel.id} onClick={() => handleClose(activePanel.id)}>
+                {closingId === activePanel.id ? "Closing..." : "Close Position"}
               </button>
             </div>
           </div>

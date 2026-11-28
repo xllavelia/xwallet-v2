@@ -18,14 +18,20 @@ export function useNftState() {
   const [state, setState] = useState(null);
   const [error, setError] = useState("");
   const fetchedAt = useRef(Date.now());
+  const requestRef = useRef(0);
+  const mutationRef = useRef(0);
 
   const refresh = useCallback(function () {
+    if (mutationRef.current > 0) return Promise.resolve();
+    const request = ++requestRef.current;
     return authFetch("/nft/state").then(function (data) {
+      if (request !== requestRef.current) return;
       fetchedAt.current = Date.now();
       setState(data);
       setError("");
       return data;
     }).catch(function (e) {
+      if (request !== requestRef.current) return;
       setError(e && e.message ? e.message : "Could not load NFTs");
       throw e;
     });
@@ -44,8 +50,14 @@ export function useNftState() {
   }, [state]);
 
   const act = useCallback(function (path, payload) {
+    requestRef.current += 1;
+    mutationRef.current += 1;
     return post(path, payload).then(function (result) {
       moneyChanged();
+      return result;
+    }).finally(function () {
+      mutationRef.current -= 1;
+    }).then(function (result) {
       return refresh().catch(function () {}).then(function () { return result; });
     });
   }, [refresh]);
@@ -71,13 +83,19 @@ export function useNftState() {
 export function useNftMarket() {
   const [market, setMarket] = useState(null);
   const [error, setError] = useState("");
+  const requestRef = useRef(0);
+  const mutationRef = useRef(0);
 
   const refresh = useCallback(function () {
+    if (mutationRef.current > 0) return Promise.resolve();
+    const request = ++requestRef.current;
     return authFetch("/nft/market").then(function (data) {
+      if (request !== requestRef.current) return;
       setMarket(data);
       setError("");
       return data;
     }).catch(function (e) {
+      if (request !== requestRef.current) return;
       setError(e && e.message ? e.message : "Could not load the market");
       throw e;
     });
@@ -90,8 +108,14 @@ export function useNftMarket() {
   }, [refresh]);
 
   const act = useCallback(function (path, payload) {
+    requestRef.current += 1;
+    mutationRef.current += 1;
     return post(path, payload).then(function (result) {
       moneyChanged();
+      return result;
+    }).finally(function () {
+      mutationRef.current -= 1;
+    }).then(function (result) {
       return refresh().catch(function () {}).then(function () { return result; });
     });
   }, [refresh]);

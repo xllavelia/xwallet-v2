@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { createListing, fetchMarketPrice } from "./useP2P";
 import { CRYPTO_ASSETS, STOCK_ASSETS } from "./p2pAssets";
@@ -19,6 +19,7 @@ const P2PCreateListing = () => {
   var [note, setNote] = useState("");
   var [isSubmitting, setIsSubmitting] = useState(false);
   var [statusMsg, setStatusMsg] = useState(null);
+  var submittingRef = useRef(false);
 
   useEffect(function () {
     if (assetClass === "lavx") { setAsset("LAVX"); return; }
@@ -27,10 +28,16 @@ const P2PCreateListing = () => {
   }, [assetClass]);
 
   useEffect(function () {
-    if (assetClass === "lavx" || !asset) return;
-    fetchMarketPrice(assetClass, asset).then(function (res) {
-      if (res.price > 0) setRate(res.price.toFixed(assetClass === "crypto" ? 2 : 2));
+    if (assetClass === "lavx" || !asset) return undefined;
+    var active = true;
+    var controller = new AbortController();
+    fetchMarketPrice(assetClass, asset, { signal: controller.signal }).then(function (res) {
+      if (active && res.price > 0) setRate(res.price.toFixed(2));
     }).catch(function () {});
+    return function () {
+      active = false;
+      controller.abort();
+    };
   }, [assetClass, asset]);
 
   var assetOptions = assetClass === "crypto" ? CRYPTO_ASSETS : (assetClass === "stock" ? STOCK_ASSETS : []);
@@ -40,10 +47,12 @@ const P2PCreateListing = () => {
     var amountNum = parseFloat(baseAmount);
     var minNum = parseFloat(minUsd);
     var maxNum = parseFloat(maxUsd);
-    if (!rateNum || !amountNum || !minNum || !maxNum || isSubmitting) {
+    if (submittingRef.current) return;
+    if (!rateNum || !amountNum || !minNum || !maxNum) {
       setStatusMsg("Fill in all fields");
       return;
     }
+    submittingRef.current = true;
     setIsSubmitting(true);
     setStatusMsg(null);
     try {
@@ -56,6 +65,7 @@ const P2PCreateListing = () => {
     } catch (err) {
       setStatusMsg(err.message);
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   }
