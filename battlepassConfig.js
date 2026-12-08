@@ -30,6 +30,7 @@ export function bpRewardText(reward) {
         case "case": return bpCaseTitle(reward.case) + " case";
         case "status": return (reward.label || reward.status) + " card";
         case "custom": return reward.label || "Card customization voucher";
+        case "nord": return reward.label || "NORD component";
         case "cosmetic": return reward.label || (reward.cosmeticKind === "card" ? "Card design" : reward.cosmetic);
         default: return reward.kind || "";
     }

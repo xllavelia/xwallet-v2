@@ -4,6 +4,7 @@ import { enterP2P } from "./p2pNav";
 import { Icon } from "./icons";
 
 var MODULES = [
+  { name: "NORD", desc: "Build and optimize your own compute server", path: "/nord" },
   { name: "Trade", desc: "Live charts, long & short positions", path: "/trade" },
   { name: "Send", desc: "Send USDT to another player", path: "/send" },
   { name: "Empire", desc: "Build your financial empire", path: "/empire" },

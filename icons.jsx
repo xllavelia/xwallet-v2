@@ -341,6 +341,45 @@ const ICONS = {
       <rect x="14.5" y="7" width="5" height="10" rx="1.4" />
     </>
   ),
+  cpu: (
+    <>
+  <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" />
+   {/* так надо  */}
+    </>
+  ),
+  layers: (
+    <>
+      <path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8 12 3.5Z" />
+      <path d="m3.5 12 8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5" />
+    </>
+  ),
+  cable: (
+    <>
+      <path d="M6 4v5.5a4.5 4.5 0 0 0 4.5 4.5H14" />
+      <rect x="14" y="11.5" width="6.5" height="5" rx="1.5" />
+      <path d="M18 4v5.5" />
+      <circle cx="6" cy="3" r="1" />
+    </>
+  ),
+  power: (
+    <>
+      <path d="M12 3v8" />
+      <path d="M7 5.5a8 8 0 1 0 10 0" />
+    </>
+  ),
+  gauge: (
+    <>
+      <path d="M4 16.5a8.5 8.5 0 1 1 16 0" />
+      <path d="m12 16.5 4-5" />
+      <circle cx="12" cy="16.5" r="1.2" />
+    </>
+  ),
+  book: (
+    <>
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5Z" />
+      <path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20" />
+    </>
+  ),
 };
 
 export function Icon({ name, size, strokeWidth = 1.8, className, ...props }) {

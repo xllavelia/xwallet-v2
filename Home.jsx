@@ -14,7 +14,7 @@ import { RewardsPickerModal, MiniGamesModal } from "./HomePickers";
 import { Icon } from "./icons";
 
 // git add .
-// git commit -m "restoration"
+// git commit -m "create nord! beta test"
 // git push -u origin main 
 
 
@@ -106,7 +106,7 @@ function Home() {
   const month = new Date().toLocaleDateString("en-US", { month: "long" });
   const actions = [
     { kind: "create", label: "Create", onClick: openNewAccount },
-    { kind: "nft", label: "NFT", onClick: () => navigate("/nft") },
+    { kind: "cpu", label: "NORD", onClick: () => navigate("/nord") },
     { kind: "send", label: "Send", onClick: () => navigate("/send") },
     { kind: viewMode === "grid" ? "expand" : "grid", label: "View", onClick: toggleView },
   ];
