@@ -4,7 +4,6 @@ import { enterP2P } from "./p2pNav";
 import { Icon } from "./icons";
 
 var MODULES = [
-  { name: "NORD", desc: "Build and optimize your own compute server", path: "/nord" },
   { name: "Trade", desc: "Live charts, long & short positions", path: "/trade" },
   { name: "Send", desc: "Send USDT to another player", path: "/send" },
   { name: "Empire", desc: "Build your financial empire", path: "/empire" },
@@ -28,6 +27,7 @@ var MODULES = [
   { name: "Profile", desc: "Your identity, appearance & settings", path: "/profile" },
   { name: "Accounts", desc: "Open accounts and manage your money", path: "/balancecard" },
   { name: "P2P Market", desc: "Trade directly with other users", path: "/p2p" },
+  { name: "Ecosystem", desc: "Xavero ecosystem overview and modules", path: "/ecosystem" },
 ];
 
 const Services = () => {

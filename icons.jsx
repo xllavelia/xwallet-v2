@@ -164,6 +164,31 @@ const ICONS = {
       <path d="M7 8.5h10M7 12h6M7 15.5h10" />
     </>
   ),
+  telegram: (
+    <>
+      <path d="M20.6 4.3 3.9 10.7c-.8.3-.8 1.4.1 1.6l4.2 1.3 1.6 4.7c.2.7 1.1.8 1.5.2l2.2-2.8 4 3c.6.5 1.5.1 1.7-.6l2.4-12.5c.2-.9-.7-1.6-1.5-1.3Z" />
+      <path d="m8.2 13.6 8.9-7.1-7.1 7.4-.4 3.1" />
+    </>
+  ),
+  "x-social": (
+    <>
+      <rect x="3.5" y="4" width="17" height="16" rx="2.5" />
+      <path d="M7 8.5h10M7 12h6M7 15.5h10" />
+    </>
+  ),
+  youtube: (
+    <>
+      <rect x="3" y="6" width="18" height="12" rx="3.5" />
+      <path d="m10.5 9.4 4.4 2.6-4.4 2.6Z" />
+    </>
+  ),
+  discord: (
+    <>
+      <path d="M7.3 6.5c2.8-1.1 6.6-1.1 9.4 0l1.6 9c-1.5 1.3-3.1 2-3.1 2l-.7-1.4c-1.5.3-3.5.3-5 0L8.8 17.5s-1.6-.7-3.1-2l1.6-9Z" />
+      <circle cx="9.4" cy="11.3" r=".85" fill="currentColor" stroke="none" />
+      <circle cx="14.6" cy="11.3" r=".85" fill="currentColor" stroke="none" />
+    </>
+  ),
   copy: (
     <>
       <rect x="8.5" y="8.5" width="12" height="12" rx="2" />
@@ -178,7 +203,9 @@ const ICONS = {
       <path d="m4 7 8 6 8-6" />
     </>
   ),
-  spark: <path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2Z" />,
+  spark: 
+  ( <><rect x="3.5" y="4" width="17" height="16" rx="2.5" />
+      <path d="M7 8.5h10M7 12h6M7 15.5h10" /> </> ), 
   bolt: <path d="M13 3 5.5 13.5H11L10 21l7.5-10.5H12L13 3Z" />,
   expand: (
     <>

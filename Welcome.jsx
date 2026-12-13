@@ -237,6 +237,24 @@ const Welcome = () => {
   const enter = reducedMotion ? { opacity: 1 } : { opacity: 0, y: 18 };
   const exit = reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 };
 
+  // Текст слайда анимируется одним движением: старый блок уходит, новый
+  // приходит одновременно (popLayout), строки идут лёгкой волной.
+  const textParent = {
+    enter: { opacity: 0 },
+    center: {
+      opacity: 1,
+      transition: reducedMotion ? { duration: 0 } : { duration: 0.35, ease, staggerChildren: 0.06 }
+    },
+    exit: reducedMotion ? { opacity: 0 } : { opacity: 0, transition: { duration: 0.26, ease } }
+  };
+  const textItem = {
+    enter: reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 },
+    center: reducedMotion
+      ? { opacity: 1 }
+      : { opacity: 1, y: 0, transition: { duration: 0.55, ease } },
+    exit: reducedMotion ? { opacity: 0 } : { opacity: 0, y: -8, transition: { duration: 0.2, ease } }
+  };
+
   return (
     <div className={"WelcomeContent" + (success ? " is-auth-success" : "")}>
       <AnimatePresence mode="wait">
@@ -245,8 +263,8 @@ const Welcome = () => {
             <div className={"wlc-scene wlc-scene--" + slideIndex} aria-hidden="true">
               <div className="wlc-circle c1" />
               <div className="wlc-circle c2" />
-              <motion.div className="wlc-ring r1" animate={{ rotate: reducedMotion ? 0 : slideIndex * 18, scale: reducedMotion ? 1 : 1 + slideIndex * 0.04 }} transition={{ duration: reducedMotion ? 0 : 1.2, ease }} />
-              <motion.div className="wlc-ring r2" animate={{ x: reducedMotion ? 0 : slideIndex * 12, y: reducedMotion ? 0 : -slideIndex * 8 }} transition={{ duration: reducedMotion ? 0 : 1.2, ease }} />
+              <div className="wlc-ring r1" />
+              <div className="wlc-ring r2" />
               <div className="wlc-sparkle">
                 <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 L13.6 10.4 L22 12 L13.6 13.6 L12 22 L10.4 13.6 L2 12 L10.4 10.4 Z" /></svg>
               </div>
@@ -256,11 +274,11 @@ const Welcome = () => {
             </div>
             <div className="wlc-content">
               <div className="wlc-slide-slot">
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.div className="wlc-text-block" key={slideIndex} initial={enter} animate={{ opacity: 1, y: 0 }} exit={exit} transition={transition}>
-                    <span className="wlc-eyebrow">{slide.eyebrow}</span>
-                    <h1 className="wlc-title">{slide.title}</h1>
-                    <p className="wlc-subtitle">{slide.text}</p>
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.div className="wlc-text-block" key={slideIndex} variants={textParent} initial="enter" animate="center" exit="exit">
+                    <motion.span className="wlc-eyebrow" variants={textItem}>{slide.eyebrow}</motion.span>
+                    <motion.h1 className="wlc-title" variants={textItem}>{slide.title}</motion.h1>
+                    <motion.p className="wlc-subtitle" variants={textItem}>{slide.text}</motion.p>
                   </motion.div>
                 </AnimatePresence>
               </div>

@@ -570,7 +570,7 @@ export default function Profile() {
             />
           </section>
 
-          <p className="pf-label">History</p>
+          {/* <p className="pf-label">History</p>
           <section className="pf-history-settings">
             <p className="pf-helper">On this device only. Transaction records and financial totals are kept.</p>
             <div className="pf-history-actions">
@@ -590,7 +590,7 @@ export default function Profile() {
               </form>
             </div>
             <p className="pf-helper">Only existing entries are hidden. New activity and live positions stay visible.</p>
-          </section>
+          </section> */}
 
           <p className="pf-label">Your xwallet</p>
           <section className="pf-menu">

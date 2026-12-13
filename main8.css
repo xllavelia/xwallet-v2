@@ -761,11 +761,8 @@ button.pf-hero-nft:not(.pf-hero-nft--add):active {
 .WelcomeContent *, .WelcomeContent *::before, .WelcomeContent *::after { box-sizing: border-box; }
 .wlc-onboarding { min-height: 100dvh; }
 .wlc-text-block, .wlc-auth-card { animation: none; }
-.wlc-slide-slot { min-height: 188px; }
+.wlc-slide-slot { min-height: 188px; position: relative; }
 .wlc-content { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
-.wlc-text-block > * { animation: xw-arrive 680ms var(--xw-ease-out) backwards; }
-.wlc-text-block > :nth-child(2) { animation-delay: 55ms; }
-.wlc-text-block > :nth-child(3) { animation-delay: 110ms; }
 .wlc-circle { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--xlavelia) 48%, transparent), transparent 70%); }
 .wlc-ring { border-color: color-mix(in srgb, var(--xlavelia) 16%, transparent); }
 .wlc-sparkle { filter: none; animation-duration: 5.4s; }

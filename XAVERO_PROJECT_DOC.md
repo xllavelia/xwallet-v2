@@ -102,9 +102,12 @@ index.html
 ### 3.2 Гейты и авторизация
 
 - `RootGate`: читает `xw_token` + `xw_session` из localStorage, проверяет
-  `GET /auth/me` (таймаут 60 с, ретрай каждые 3 с). Гость → `Welcome`, авторизован → `Home`.
-- `LoadingGate`: интро-анимация, ждёт загрузки баланса (`useWalletBalance`), затем
-  показывает детей.
+  `GET /auth/me` (таймаут 60 с, ретрай каждые 3 с). Пока идёт проверка —
+  стартовый чёрный экран `xw-boot` с буквой `x`; гость → `Welcome`,
+  авторизован → `Home`.
+- `LoadingGate`: плоское интро после входа (`lg-*`, старое CSS-арт), ждёт
+  загрузки баланса (`useWalletBalance`), затем плавно убирает заставку.
+  Гостям не показывается, чтобы не перекрывать онбординг.
 - `BanGate` и `MaintenanceOverlay` — глобальные состояния поверх приложения.
 - Статус доступен через `useAuthStatus()` (`checking | guest | authed`), там же
   `reducedMotion`.
@@ -379,10 +382,13 @@ transition: transform .5s cubic-bezier(.32, .72, 0, 1);
 - **Модалки/шторки**: у каждой фичи свои классы-обёртки (`hm-modal`, `bp-sheet`,
   `nft-sheet`, `nft-dialog`, `pf-modal`, `hmp-card`) и общий язык: тёмная
   поверхность, радиусы, ручка, `AnimatePresence`.
-- **Загрузка**: `lg-*` (интро с орбами/кольцами/вспышкой) и `xw-boot`
-  (чёрный экран с буквой `x`).
+- **Загрузка**: `lg-*` — плоское интро после входа: две сферические заливки,
+  кольца и «берст» на CSS; `xw-boot` — стартовый чёрный экран с буквой `x`,
+  пока проверяется сессия.
 - **Welcome / онбординг**: слайды с eyebrow/title/text; тон — английский,
-  короткий, уверенный (`xavero own your flow`).
+  короткий, уверенный (`xavero own your flow`). Композиция — исходное
+  плоское CSS-арт (2 сферы, 2 кольца, звёздочка, «берст»); сферы, кольца и
+  звёздочка мягко пересобираются на каждом шаге.
 - **Пустые состояния**: приглушённый текст, без иллюстраций-«грусти».
 
 ### 5.8 Префиксы CSS по фичам (нейминг)
@@ -404,7 +410,8 @@ mng-            Mining
 emp-            Empire
 tk-             Ticket
 xcd3-           Balance card / card designer
-lg-             Loading gate
+lg-             Loading gate (плоское CSS-интро)
+wlc-            Welcome / onboarding
 bnav-           Bottom nav
 hm-, hmp-       Home modal / pickers
 ```
@@ -452,7 +459,7 @@ road.jsx                  роутинг всего приложения
 apiClient.js              authFetch, API_BASE, currentPlayerId
 AuthStatusContext.jsx     статус авторизации + reducedMotion
 RootGate.jsx              guest/authed/checking, /auth/me
-LoadingGate.jsx           интро-загрузка
+LoadingGate.jsx           интро-загрузка (только для authed, ждёт баланс)
 RequireAuth.jsx / RequireAdmin.jsx / BanGate.jsx / MaintenanceOverlay.jsx
 PageTransition.jsx        нижний лист + свайп-закрытие
 BottomNav.jsx             пустой контейнер (вкладки отключены)
@@ -506,7 +513,13 @@ assets/fonts/*.woff2      Unbounded (self-hosted)
 
 ---
 
-## 10. NORD — инженерная мини-игра
+## 10. NORD — инженерная мини-игра (временно отключена)
+
+> **Статус:** модуль убран из приложения по просьбе владельца. Файлы и бэкенд
+> остаются на диске, но маршрут `/nord` не зарегистрирован, `Nord` не
+> импортируется, из `Services.jsx` запись удалена, а на главной вместо NORD
+> снова кнопка **NFT** (`/nft`, та же иконка). Всё описанное ниже — архив на
+> случай возвращения модуля.
 
 Самостоятельный модуль внутри Xavero: пользователь собирает компактный
 вычислительный сервер из комплектующих, прокладывает кабели, оптимизирует
@@ -514,9 +527,9 @@ assets/fonts/*.woff2      Unbounded (self-hosted)
 
 ### 10.1 Маршрут и подключение
 
-- Итоговый маршрут: **`/nord`**.
-- В `Services.jsx` модуль добавлен.
-- В `road.jsx` маршрут зарегистрирован:
+- Итоговый маршрут был: **`/nord`** (сейчас не зарегистрирован).
+- В `Services.jsx` запись модуля была добавлена, сейчас удалена.
+- В `road.jsx` маршрут был зарегистрирован так:
 
 ```jsx
 const Nord = lazy(() => import("./Nord"));
@@ -524,8 +537,8 @@ const Nord = lazy(() => import("./Nord"));
 { path: "nord", element: routeElement(Nord) },
 ```
 
-- На главной (`Home.jsx`) кнопка быстрого действия **NFT заменена на NORD**
-  (иконка `cpu`, переход на `/nord`). NFT остаётся доступен через Services.
+- На главной (`Home.jsx`) кнопка NFT была заменена на NORD; сейчас всё
+  наоборот: NORD убран, NFT вернулся (`kind: "nft"`, `/nft`, иконка `nft`).
 
 ### 10.2 Фронтенд-файлы
 

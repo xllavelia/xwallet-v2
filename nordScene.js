@@ -1,15 +1,20 @@
-// NORD 3D engine.
-// A compact graphite server built from physical layers. Everything is real
-// geometry: chassis frame, PCB, components, ports and routed cables.
-// The engine is imperative and framework-agnostic; Nord3D.jsx wraps it.
+// NORD 3D engine — smartphone teardown (reference-photo accurate).
+// Builds a graphite chassis with 5 movable panels (hinge/slide/magnet),
+// PCB with flat traces, smartphone components, braided external cables.
+// Imperative; Nord3D.jsx wraps it.
 
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import {
-  NORD_DEVICE, NORD_SLOTS, componentPortPos, hubPortPos, cableControlPoints,
-} from "./nordLayout";
+  NORD_DEVICE, NORD_SLOTS, PANEL_KINDS, RARITY_COLOR,
+  componentPortPos, hubPortPos, cableControlPoints,
+} from "./nordLayout.js";
+import {
+  CableTrace, BraidedCable, buildComponent, graphiteMat, goldTrimMat,
+  glassMat, pcbMat, traceMat, batteryMat, brassMat, screwMat,
+} from "./nordModelLoader.js";
 
 const EASE_OUT = (t) => 1 - Math.pow(1 - t, 3);
 const EASE_SPRING = (t) => {
@@ -17,11 +22,6 @@ const EASE_SPRING = (t) => {
   return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
 };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-
-const RARITY_TRIM = {
-  common: 0x3a3c40, uncommon: 0x4a4d52, rare: 0x6a6f76,
-  epic: 0x8a8270, legendary: 0xb9a46a, mythic: 0xf0dfad,
-};
 
 export function createNordScene(canvas, initialHandlers = {}) {
   const handlers = { ...initialHandlers };
@@ -35,24 +35,26 @@ export function createNordScene(canvas, initialHandlers = {}) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
+  renderer.setClearColor(0x1a1b1d, 1);
 
   const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1a1b1d);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-  camera.position.set(0.85, 0.3, 5.6);
+  camera.position.set(0, 0, 6.2);
 
   const controls = new OrbitControls(camera, canvas);
   controls.target.set(0, 0, 0);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
-  controls.enablePan = false;
-  controls.minDistance = 2.8;
-  controls.maxDistance = 7.5;
+  controls.enablePan = true;
+  controls.minDistance = 3.0;
+  controls.maxDistance = 9.0;
   controls.minPolarAngle = Math.PI * 0.22;
   controls.maxPolarAngle = Math.PI * 0.78;
   controls.rotateSpeed = 0.75;
   controls.zoomSpeed = 0.8;
   controls.autoRotate = true;
-  controls.autoRotateSpeed = 0.45;
+  controls.autoRotateSpeed = 0.4;
   controls.saveState();
   const stopAutoRotate = () => { controls.autoRotate = false; };
   canvas.addEventListener("pointerdown", stopAutoRotate, { once: true });
@@ -61,44 +63,16 @@ export function createNordScene(canvas, initialHandlers = {}) {
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   pmrem.dispose();
 
-  scene.add(new THREE.HemisphereLight(0xdfe3e8, 0x0a0a0b, 0.75));
-  const key = new THREE.DirectionalLight(0xffffff, 1.9);
+  scene.add(new THREE.HemisphereLight(0xdfe3e8, 0x0a0a0b, 0.7));
+  const key = new THREE.DirectionalLight(0xffffff, 1.8);
   key.position.set(3, 4.5, 5);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0xcfd6e0, 1.0);
+  const rim = new THREE.DirectionalLight(0xcfd6e0, 1.1);
   rim.position.set(-4, 2, -3);
   scene.add(rim);
-  const warm = new THREE.PointLight(0xf0dfad, 0.55, 9);
+  const warm = new THREE.PointLight(0xf0dfad, 0.5, 9);
   warm.position.set(0, 1.4, 2.6);
   scene.add(warm);
-
-  // ---------------- materials ----------------
-  const M = {
-    graphite: new THREE.MeshStandardMaterial({ color: 0x2b2c2f, metalness: 0.82, roughness: 0.38, envMapIntensity: 0.8 }),
-    graphiteDark: new THREE.MeshStandardMaterial({ color: 0x141517, metalness: 0.5, roughness: 0.55, envMapIntensity: 0.6 }),
-    graphiteLight: new THREE.MeshStandardMaterial({ color: 0x3b3d41, metalness: 0.9, roughness: 0.28, envMapIntensity: 0.9 }),
-    steel: new THREE.MeshStandardMaterial({ color: 0x9fa3a8, metalness: 1, roughness: 0.25, envMapIntensity: 1 }),
-    gold: new THREE.MeshStandardMaterial({ color: 0xb9a46a, metalness: 1, roughness: 0.32, envMapIntensity: 1 }),
-    pcb: new THREE.MeshStandardMaterial({ color: 0x151a17, metalness: 0.25, roughness: 0.72, envMapIntensity: 0.4 }),
-    chip: new THREE.MeshStandardMaterial({ color: 0x202225, metalness: 0.55, roughness: 0.45, envMapIntensity: 0.7 }),
-    chipTop: new THREE.MeshStandardMaterial({ color: 0x303338, metalness: 0.8, roughness: 0.3, envMapIntensity: 0.9 }),
-    port: new THREE.MeshStandardMaterial({ color: 0x0c0d0e, metalness: 0.4, roughness: 0.6 }),
-    accent: new THREE.MeshStandardMaterial({ color: 0xf0dfad, metalness: 0.6, roughness: 0.35, emissive: 0xf0dfad, emissiveIntensity: 0.08 }),
-    glass: new THREE.MeshPhysicalMaterial({ color: 0x111214, metalness: 0, roughness: 0.08, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide }),
-  };
-  M.trace = new THREE.LineBasicMaterial({ color: 0x4c5a50, transparent: true, opacity: 0.5 });
-
-  const trimCache = {};
-  function trimMaterial(rarity) {
-    const color = RARITY_TRIM[rarity] || RARITY_TRIM.common;
-    if (!trimCache[color]) {
-      trimCache[color] = new THREE.MeshStandardMaterial({
-        color, metalness: 0.85, roughness: 0.32, envMapIntensity: 1,
-        emissive: color, emissiveIntensity: rarity === "legendary" || rarity === "mythic" ? 0.12 : 0.03,
-      });
-    }
-    return trimCache[color];
-  }
 
   // ---------------- helpers ----------------
   function rbox(w, h, d, r = 0.012, seg = 2) {
@@ -138,92 +112,101 @@ export function createNordScene(canvas, initialHandlers = {}) {
   const L_BOARD = makeLayer("board");
   const L_PARTS = makeLayer("components");
   const L_FRONT = makeLayer("front");
-  layers.forEach((l, i) => { l.dir = i - 3; });
+  const L_TRACES = makeLayer("traces");
+  const L_CABLES = makeLayer("cables");
+  layers.forEach((l, i) => { l.dir = i - 4; });
+
+  const { width: DW, height: DH, depth: DD } = NORD_DEVICE;
 
   // Chassis frame (static, does not explode).
   const chassis = new THREE.Group();
   device.add(chassis);
-  const { width: DW, height: DH } = NORD_DEVICE;
-  addBox(chassis, 0.06, 2.42, 0.34, -DW / 2 + 0.03, 0, -0.01, M.graphite, 0.02);
-  addBox(chassis, 0.06, 2.42, 0.34, DW / 2 - 0.03, 0, -0.01, M.graphite, 0.02);
-  addBox(chassis, DW, 0.06, 0.34, 0, DH / 2 - 0.03, -0.01, M.graphite, 0.02);
-  addBox(chassis, DW, 0.06, 0.34, 0, -DH / 2 + 0.03, -0.01, M.graphite, 0.02);
+  addBox(chassis, 0.05, DH + 0.04, DD + 0.06, -DW / 2 + 0.025, 0, 0, graphiteMat, 0.02);
+  addBox(chassis, 0.05, DH + 0.04, DD + 0.06, DW / 2 - 0.025, 0, 0, graphiteMat, 0.02);
+  addBox(chassis, DW, 0.05, DD + 0.06, 0, DH / 2 - 0.025, 0, graphiteMat, 0.02);
+  addBox(chassis, DW, 0.05, DD + 0.06, 0, -DH / 2 + 0.025, 0, graphiteMat, 0.02);
+  // corner standoffs (brass/gold)
   for (const sx of [-1, 1]) {
     for (const sy of [-1, 1]) {
-      addCyl(chassis, 0.018, 0.4, sx * 0.7, sy * 1.16, 0, M.steel, "z", 10);
-      addCyl(chassis, 0.034, 0.018, sx * 0.7, sy * 1.16, 0.2, M.graphiteLight, "z", 12);
-      addBox(chassis, 0.045, 0.008, 0.006, sx * 0.7, sy * 1.16, 0.21, M.graphiteDark, 0.002);
+      addCyl(chassis, 0.02, DD + 0.06, sx * (DW / 2 - 0.03), sy * (DH / 2 - 0.03), 0, brassMat, "z", 10);
+      addBox(chassis, 0.05, 0.05, 0.008, sx * (DW / 2 - 0.03), sy * (DH / 2 - 0.03), DD / 2 + 0.004, goldTrimMat, 0.002);
     }
   }
 
-  // Back plate.
-  addBox(L_BACK.group, 1.42, 2.3, 0.025, 0, 0, -0.2, M.graphiteDark, 0.02);
-  addBox(L_BACK.group, 0.34, 0.1, 0.01, 0.4, -0.95, -0.185, M.graphite, 0.01);
-  addBox(L_BACK.group, 0.22, 0.012, 0.012, 0.4, -0.95, -0.178, M.gold, 0.004);
-
-  // Cooling manifold: radiator, pipes, fins.
-  addBox(L_COOL.group, 1.3, 0.1, 0.16, 0, 1.02, -0.06, M.graphiteLight, 0.02);
-  for (let i = 0; i < 16; i++) {
-    addBox(L_COOL.group, 1.24, 0.012, 0.11, 0, 0.98 + i * 0.005, -0.06, M.graphite, 0.003);
+  // Movable panels (built on first use).
+  const panels = new Map();
+  function panelFor(kind) {
+    if (panels.has(kind)) return panels.get(kind);
+    const importMeta = {};
+    // Lazy: panelMesh built here via import. But we already import panelMesh? No — we import from nordLayout only.
+    // Build inline simple panel.
+    const s = NORD_SLOTS["panel." + kind];
+    const pk = PANEL_KINDS[kind];
+    const m = new THREE.Group();
+    const isGlass = kind === "top" || kind === "bottom";
+    const base = isGlass ? glassMat : graphiteMat;
+    const panel = addBox(m, s.size[0], s.size[1], s.size[2], s.pos[0], s.pos[1], s.pos[2], base, 0.01);
+    // Torx screws
+    const scCount = 8;
+    for (let i = 0; i < scCount; i++) {
+      const a = (i / scCount) * Math.PI * 2;
+      const r = 0.3;
+      addCyl(m, 0.011, s.size[2] * 0.6, Math.cos(a) * r, Math.sin(a) * r, s.pos[2] + s.size[2] / 2, screwMat, "z", 8);
+    }
+    if (pk.hinge) {
+      addCyl(m, 0.016, s.size[1] * 0.9, s.pos[0] - s.size[0] / 2 - 0.018, 0, s.pos[2], brassMat, "z", 12);
+    }
+    if (pk.slide) {
+      addBox(m, 0.03, s.size[1], 0.05, s.pos[0] + (pk.slide === "left" ? 0.035 : -0.035), 0, s.pos[2] - 0.02, graphiteMat, 0.01);
+    }
+    m.userData = { kind: "panel", panelType: kind };
+    device.add(m);
+    panels.set(kind, m);
+    return m;
   }
-  addCyl(L_COOL.group, 0.022, 1.2, 0, 0.96, -0.14, M.steel, "x", 10);
-  addCyl(L_COOL.group, 0.022, 1.2, 0, 0.88, -0.14, M.steel, "x", 10);
-  addBox(L_COOL.group, 0.1, 0.1, 0.1, -0.5, 0.9, -0.1, M.graphiteDark, 0.02);
-  addBox(L_COOL.group, 0.1, 0.1, 0.1, 0.5, 0.9, -0.1, M.graphiteDark, 0.02);
 
-  // Power tray.
-  addBox(L_POWER.group, 1.1, 0.05, 0.24, 0, -0.85, -0.08, M.graphite, 0.015);
-  addBox(L_POWER.group, 0.06, 0.18, 0.22, -0.53, -0.77, -0.08, M.graphite, 0.015);
-  addBox(L_POWER.group, 0.06, 0.18, 0.22, 0.53, -0.77, -0.08, M.graphite, 0.015);
-
-  // Mid tray frame.
-  addBox(L_MID.group, 1.34, 0.04, 0.24, 0, 0.86, -0.04, M.graphite, 0.01);
-  addBox(L_MID.group, 1.34, 0.04, 0.24, 0, -0.86, -0.04, M.graphite, 0.01);
-  addBox(L_MID.group, 0.04, 1.72, 0.24, -0.65, 0, -0.04, M.graphite, 0.01);
-  addBox(L_MID.group, 0.04, 1.72, 0.24, 0.65, 0, -0.04, M.graphite, 0.01);
-
-  // Motherboard PCB.
-  const pcb = addBox(L_BOARD.group, 1.22, 1.78, 0.035, 0, 0, 0.02, M.pcb, 0.02);
+  // Motherboard (center).
+  const boardSlot = NORD_SLOTS["board.main"];
+  const pcb = addBox(L_BOARD.group, boardSlot.size[0], boardSlot.size[1], boardSlot.size[2], boardSlot.pos[0], boardSlot.pos[1], boardSlot.pos[2], pcbMat, 0.02);
   pcb.name = "pcb";
-  // Traces on the PCB surface.
-  {
-    const pts = [];
-    for (let i = 0; i < 30; i++) {
-      const y = -0.82 + i * 0.056;
-      const x0 = -0.56;
-      const x1 = -0.2 + (i % 7) * 0.09;
-      pts.push(new THREE.Vector3(x0, y, 0.04), new THREE.Vector3(x1, y, 0.04));
-      if (i % 3 === 0) {
-        pts.push(new THREE.Vector3(x1, y, 0.04), new THREE.Vector3(x1, y + 0.05, 0.04));
-      }
-      const x2 = 0.2 + (i % 5) * 0.07;
-      pts.push(new THREE.Vector3(x2, y, 0.04), new THREE.Vector3(0.56, y, 0.04));
-    }
-    const geo = new THREE.BufferGeometry().setFromPoints(pts);
-    L_BOARD.group.add(new THREE.LineSegments(geo, M.trace));
-  }
-  // Surface-mount parts and chipsets on the PCB.
-  for (let i = 0; i < 22; i++) {
-    const x = -0.5 + (i * 0.137) % 1.0;
-    const y = -0.7 + (i * 0.211) % 1.4;
-    addBox(L_BOARD.group, 0.035, 0.02, 0.012, x, y, 0.045, M.chip, 0.003);
-  }
-  addBox(L_BOARD.group, 0.16, 0.16, 0.03, 0, -0.05, 0.05, M.chipTop, 0.01);
-  addBox(L_BOARD.group, 0.08, 0.08, 0.02, 0, -0.05, 0.07, M.graphiteDark, 0.008);
 
-  // Front bezel + glass.
-  addBox(L_FRONT.group, 0.05, 2.36, 0.03, -DW / 2 + 0.025, 0, 0.195, M.graphiteLight, 0.012);
-  addBox(L_FRONT.group, 0.05, 2.36, 0.03, DW / 2 - 0.025, 0, 0.195, M.graphiteLight, 0.012);
-  addBox(L_FRONT.group, 1.5, 0.05, 0.03, 0, DH / 2 - 0.025, 0.195, M.graphiteLight, 0.012);
-  addBox(L_FRONT.group, 1.5, 0.05, 0.03, 0, -DH / 2 + 0.025, 0.195, M.graphiteLight, 0.012);
-  const glass = addBox(L_FRONT.group, 1.46, 2.32, 0.012, 0, 0, 0.205, M.glass, 0.02);
-  glass.renderOrder = 5;
+  // Battery (bottom half).
+  const batSlot = NORD_SLOTS["battery"];
+  const battery = addBox(L_PARTS.group, batSlot.size[0], batSlot.size[1], batSlot.size[2], batSlot.pos[0], batSlot.pos[1], batSlot.pos[2], batteryMat, 0.01);
+  battery.name = "battery";
+  addBox(L_PARTS.group, batSlot.size[0] * 0.6, 0.015, 0.004, batSlot.pos[0], batSlot.pos[1], batSlot.pos[2] + batSlot.size[2] / 2 + 0.003, new THREE.MeshStandardMaterial({ color: 0x111 }));
 
-  // Status LED.
-  const ledMat = new THREE.MeshStandardMaterial({ color: 0x333333, emissive: 0x333333, emissiveIntensity: 0.2, metalness: 0.4, roughness: 0.4 });
-  const led = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 10), ledMat);
-  led.position.set(0.6, -1.13, 0.212);
-  L_FRONT.group.add(led);
+  // Display (front face).
+  const dispSlot = NORD_SLOTS["display"];
+  const display = addBox(L_FRONT.group, dispSlot.size[0], dispSlot.size[1], dispSlot.size[2], dispSlot.pos[0], dispSlot.pos[1], dispSlot.pos[2], glassMat, 0.015);
+  const oled = addBox(L_FRONT.group, dispSlot.size[0] * 0.92, dispSlot.size[1] * 0.92, 0.002, dispSlot.pos[0], dispSlot.pos[1], dispSlot.pos[2] + dispSlot.size[2] / 2 + 0.003, new THREE.MeshStandardMaterial({ color: 0x050505, emissive: 0x0a0a0a }));
+
+  // Main CPU chip (center).
+  const cpuSlot = NORD_SLOTS["chip.cpu"];
+  addBox(L_BOARD.group, cpuSlot.size[0], cpuSlot.size[1], cpuSlot.size[2], cpuSlot.pos[0], cpuSlot.pos[1], cpuSlot.pos[2], new THREE.MeshStandardMaterial({ color: 0x303338, metalness: 0.8 }), 0.01);
+  addBox(L_BOARD.group, cpuSlot.size[0] * 0.5, cpuSlot.size[1] * 0.5, 0.01, cpuSlot.pos[0], cpuSlot.pos[1], cpuSlot.pos[2] + cpuSlot.size[2] / 2 + 0.012, new THREE.MeshStandardMaterial({ color: 0x202225, metalness: 0.6 }), 0.006);
+
+  // PCB traces (flat Manhattan traces on board surface).
+  const traces = new Map();
+  function addTrace(portId, fromPos, toPos, kind = "data") {
+    const color = kind === "pwr" ? 0xc9b068 : kind === "cool" ? 0xb87333 : 0xb0b3b8;
+    const width = kind === "pwr" ? 0.018 : kind === "cool" ? 0.014 : 0.012;
+    const ct = new CableTrace({ from: fromPos, to: toPos, type: kind, color, width, progress: 0 });
+    ct.mesh.position.z = 0.045;
+    L_TRACES.group.add(ct.mesh);
+    traces.set(portId, ct);
+    return ct;
+  }
+  // Draw some example traces across the PCB.
+  const tracePairs = [
+    [[-0.5, -0.8, 0.045], [-0.5, 0.8, 0.045], "data"],
+    [[-0.5, -0.8, 0.045], [0.5, -0.8, 0.045], "pwr"],
+    [[0, -0.9, 0.045], [0, 0.9, 0.045], "data"],
+    [[-0.4, 0.7, 0.045], [0.4, 0.7, 0.045], "cool"],
+  ];
+  tracePairs.forEach(([a, b, kind], i) => {
+    addTrace("trace:" + i, a, b, kind);
+  });
 
   // ---------------- slots ----------------
   const raycaster = new THREE.Raycaster();
@@ -257,100 +240,35 @@ export function createNordScene(canvas, initialHandlers = {}) {
       layout, hitbox, outline, outlineMat, outlineTarget: 0,
       partGroup, partId: null, family: layout.kind,
     });
-    // Board and power parts sit in their own layers.
-    if (slotId.startsWith("power.")) L_POWER.group.attach(partGroup);
+    // Route each slot's partGroup into the right render layer.
+    if (slotId.startsWith("panel.")) {
+      // panels are added directly to device, not partGroup
+    } else if (slotId.startsWith("power.")) L_POWER.group.attach(partGroup);
     else if (slotId.startsWith("cooling.")) L_COOL.group.attach(partGroup);
     else if (slotId === "board.main") L_BOARD.group.attach(partGroup);
+    else if (slotId.startsWith("camera")) L_FRONT.group.attach(partGroup);
+    else if (slotId === "display") L_FRONT.group.attach(partGroup);
+    else if (slotId === "battery") L_POWER.group.attach(partGroup);
     else L_PARTS.group.attach(partGroup);
   }
 
   // ---------------- component art ----------------
   function makePart(def, slotId) {
-    const view = slotViews.get(slotId);
-    const [w, h, d] = view.layout.size;
-    const g = new THREE.Group();
-    const trim = trimMaterial(def.rarity);
-
-    // Shared base plate.
-    addBox(g, w * 0.9, h * 0.9, d * 0.5, 0, 0, 0, M.pcb, 0.012);
-
-    switch (def.category) {
-      case "cpu": {
-        addBox(g, w * 0.6, h * 0.6, d * 0.7, 0, 0, d * 0.32, M.chipTop, 0.02);
-        addBox(g, w * 0.34, h * 0.34, d * 0.4, 0, 0, d * 0.55, M.graphiteLight, 0.015);
-        addBox(g, w * 0.12, h * 0.12, d * 0.12, w * 0.17, h * 0.17, d * 0.5, M.gold, 0.006);
-        for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-          addCyl(g, 0.018, 0.06, sx * w * 0.3, sy * h * 0.3, d * 0.25, M.steel, "z", 8);
-        }
-        for (let i = 0; i < 10; i++) {
-          addBox(g, 0.012, 0.03, 0.012, -w * 0.4 + i * w * 0.088, -h * 0.4, d * 0.2, M.gold, 0.002);
-        }
-        break;
-      }
-      case "chip": {
-        addBox(g, w * 0.55, h * 0.55, d * 0.5, 0, 0, d * 0.4, M.chipTop, 0.015);
-        addBox(g, w * 0.18, h * 0.18, d * 0.3, 0, 0, d * 0.6, M.graphiteLight, 0.008);
-        addBox(g, w * 0.06, h * 0.06, 0.006, -w * 0.25, h * 0.25, d * 0.4, M.gold, 0.002);
-        break;
-      }
-      case "ram": {
-        addBox(g, w * 0.7, h * 0.94, d * 0.45, 0, 0, 0, M.pcb, 0.008);
-        for (let i = 0; i < 5; i++) {
-          addBox(g, w * 0.55, h * 0.13, d * 0.3, 0, -h * 0.34 + i * h * 0.17, d * 0.3, M.chip, 0.006);
-        }
-        addBox(g, w * 0.7, h * 0.05, d * 0.2, 0, -h * 0.48, d * 0.1, M.gold, 0.004);
-        break;
-      }
-      case "storage": {
-        addBox(g, w * 0.9, h * 0.7, d * 0.5, 0, 0, d * 0.2, M.graphiteDark, 0.01);
-        addBox(g, w * 0.5, h * 0.2, d * 0.3, -w * 0.1, 0, d * 0.5, M.chip, 0.006);
-        addBox(g, w * 0.3, h * 0.08, 0.006, w * 0.15, -h * 0.2, d * 0.5, trim, 0.002);
-        break;
-      }
-      case "psu": {
-        addBox(g, w * 0.92, h * 0.82, d * 0.8, 0, 0, 0, M.graphiteDark, 0.02);
-        for (let i = 0; i < 7; i++) {
-          addBox(g, w * 0.7, 0.008, 0.01, 0, -h * 0.2 + i * h * 0.06, d * 0.42, M.graphiteLight, 0.002);
-        }
-        const fan = addCyl(g, h * 0.22, 0.02, 0, h * 0.16, d * 0.44, M.graphite, "z", 18);
-        fan.name = "fan";
-        addBox(g, w * 0.2, h * 0.1, 0.006, -w * 0.25, -h * 0.32, d * 0.44, trim, 0.002);
-        break;
-      }
-      case "cooling": {
-        for (let i = 0; i < 9; i++) {
-          addBox(g, w * 0.85, 0.012, d * 0.75, 0, -h * 0.35 + i * h * 0.085, -d * 0.05, M.graphiteLight, 0.003);
-        }
-        const fan = addCyl(g, h * 0.28, 0.02, 0, h * 0.18, d * 0.42, M.graphite, "z", 18);
-        fan.name = "fan";
-        for (let i = 0; i < 6; i++) {
-          const blade = addBox(g, h * 0.24, 0.03, 0.008, 0, h * 0.18, d * 0.47, M.graphiteDark, 0.004);
-          blade.rotation.z = (i / 6) * Math.PI * 2;
-          blade.position.x = Math.cos((i / 6) * Math.PI * 2) * h * 0.12;
-          blade.position.y = h * 0.18 + Math.sin((i / 6) * Math.PI * 2) * h * 0.12;
-        }
-        break;
-      }
-      case "board": {
-        addBox(g, w * 0.18, h * 0.18, 0.02, 0, -0.05, 0.03, M.chipTop, 0.01);
-        addBox(g, w * 0.5, h * 0.05, 0.015, 0, h * 0.75, 0.03, trim, 0.004);
-        for (let i = 0; i < 4; i++) {
-          addBox(g, 0.07, 0.035, 0.02, -w * 0.35 + i * 0.09, h * 0.68, 0.03, M.graphiteDark, 0.004);
-        }
-        break;
-      }
-      default: {
-        // controller / addon / module / connector
-        addBox(g, w * 0.55, h * 0.4, d * 0.5, 0, 0, d * 0.3, M.chipTop, 0.01);
-        addBox(g, w * 0.2, h * 0.2, d * 0.3, -w * 0.25, h * 0.2, d * 0.3, M.chip, 0.006);
-        addBox(g, w * 0.12, h * 0.12, d * 0.3, w * 0.25, -h * 0.2, d * 0.3, M.gold, 0.004);
-        addBox(g, w * 0.85, h * 0.06, 0.006, 0, -h * 0.42, d * 0.3, trim, 0.002);
-      }
-    }
-    g.userData = { kind: "component", slotId, componentId: def.id };
-    g.traverse((o) => { if (o.isMesh) o.userData = g.userData; });
-    return g;
+    return buildComponent(def);
   }
+
+  // LED material (used by status LED in front panel).
+  const ledMat = new THREE.MeshStandardMaterial({ color: 0x333333, emissive: 0x333333, emissiveIntensity: 0.2, metalness: 0.4, roughness: 0.4 });
+
+  // Extra scene-local materials not in nordModelLoader (ports, LEDs, outline).
+  const S = {
+    chipTop: new THREE.MeshStandardMaterial({ color: 0x303338, metalness: 0.8, roughness: 0.3, envMapIntensity: 0.9 }),
+    graphiteLight: new THREE.MeshStandardMaterial({ color: 0x3b3d41, metalness: 0.9, roughness: 0.28, envMapIntensity: 0.9 }),
+    graphiteDark: new THREE.MeshStandardMaterial({ color: 0x141517, metalness: 0.5, roughness: 0.55, envMapIntensity: 0.6 }),
+    steel: new THREE.MeshStandardMaterial({ color: 0x9fa3a8, metalness: 1, roughness: 0.25, envMapIntensity: 1 }),
+    port: new THREE.MeshStandardMaterial({ color: 0x0c0d0e, metalness: 0.4, roughness: 0.6 }),
+    ledMat: new THREE.MeshStandardMaterial({ color: 0x333333, emissive: 0x333333, emissiveIntensity: 0.2, metalness: 0.4, roughness: 0.4 }),
+  };
 
   // ---------------- ports ----------------
   const portViews = new Map();
@@ -371,7 +289,7 @@ export function createNordScene(canvas, initialHandlers = {}) {
   function addPort(portId, pos, kind) {
     const g = new THREE.Group();
     g.position.set(pos[0], pos[1], pos[2]);
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 12), M.port);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 12), S.port);
     body.rotation.x = Math.PI / 2;
     g.add(body);
     const ringMat = portMaterial(kind);
@@ -404,10 +322,10 @@ export function createNordScene(canvas, initialHandlers = {}) {
     clearPorts();
     installed.forEach((def, slotId) => {
       if (def.watts > 0) addPort(slotId + ":pwr", componentPortPos(slotId, "pwr"), "pwr");
-      if (def.category !== "board" && ["cpu", "chip", "ram", "storage", "controller", "addon", "module", "connector"].includes(def.category)) {
+      if (["board", "cpu", "chip", "ram", "storage", "controller", "addon", "module", "connector"].includes(def.category)) {
         addPort(slotId + ":data", componentPortPos(slotId, "data"), "data");
       }
-      if (def.category === "cooling" && def.coolPorts > 0) {
+      if (def.coolPorts > 0) {
         addPort(slotId + ":cool", componentPortPos(slotId, "cool"), "cool");
       }
     });
@@ -467,7 +385,7 @@ export function createNordScene(canvas, initialHandlers = {}) {
 
       // End connectors.
       for (const p of [a, b]) {
-        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.035, 10), M.graphiteDark);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.035, 10), graphiteMat);
         cap.rotation.x = Math.PI / 2;
         cap.position.set(p[0], p[1], p[2]);
         wireGroup.add(cap);
@@ -538,7 +456,7 @@ export function createNordScene(canvas, initialHandlers = {}) {
   const pulses = [];
   function pulseAt(pos, rarity) {
     const mat = new THREE.MeshBasicMaterial({
-      color: RARITY_TRIM[rarity] || 0xf0dfad, transparent: true, opacity: 0.55, depthWrite: false,
+      color: RARITY_COLOR[rarity] || 0xf0dfad, transparent: true, opacity: 0.55, depthWrite: false,
     });
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.14, 32), mat);
     ring.position.set(pos[0], pos[1], pos[2] + 0.06);
