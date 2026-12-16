@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { AccountArt, openedLabel } from "./bankCardVisuals";
@@ -38,6 +38,16 @@ function FocusIcon({ kind }) {
       </svg>
     );
   }
+  if (kind === "sliders") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <line x1="4" y1="7" x2="20" y2="7" />
+        <line x1="4" y1="17" x2="20" y2="17" />
+        <circle cx="9" cy="7" r="2.2" fill="#1c1c1c" />
+        <circle cx="15" cy="17" r="2.2" fill="#1c1c1c" />
+      </svg>
+    );
+  }
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M12 5v14M5 12h14" />
@@ -45,10 +55,14 @@ function FocusIcon({ kind }) {
   );
 }
 
-function HomeAccountFocusOverlay({ focus, accounts, owner, opened, canOpen, mainCard, onClose, reducedMotion }) {
+function HomeAccountFocusOverlay({ focus, accounts, owner, opened, canOpen, mainCard, onClose, onOpenDisplay, reducedMotion }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [page, setPage] = useState(0);
+  const pagerRef = useRef(null);
+  const dragRef = useRef({ active: false, pointerId: null, startX: 0, startScroll: 0, moved: false });
+  const suppressClickRef = useRef(false);
 
   const account = accounts.find(item => item.key === focus.account.key) || focus.account;
   const isBank = account.key.startsWith("account-");
@@ -93,28 +107,32 @@ function HomeAccountFocusOverlay({ focus, accounts, owner, opened, canOpen, main
     isCardAccount
       ? {
           key: "primary",
+          kicker: "PRIMARY",
           icon: account.isActive ? "check" : "star",
-          label: account.isActive ? "Main account" : "Set as main",
+          label: account.isActive ? "Main" : "Set main",
           active: Boolean(account.isActive),
           disabled: busy || Boolean(account.isActive),
           onClick: handleSetPrimary,
         }
       : {
           key: "module",
+          kicker: "MODULE",
           icon: "open",
           label: `Open ${account.label}`,
           onClick: () => { onClose(); navigate(account.path); },
         },
     {
       key: "design",
+      kicker: "STYLE",
       icon: "design",
-      label: "Change design",
+      label: "Design",
       onClick: () => { onClose(); navigate(`/balancecard?account=${account.id || account.key}&screen=design`); },
     },
     {
       key: "create",
+      kicker: "ACCOUNT",
       icon: "add",
-      label: "Open new card",
+      label: "New card",
       disabled: !canOpen,
       onClick: () => { onClose(); navigate("/balancecard?open=1"); },
     },
@@ -187,7 +205,7 @@ function HomeAccountFocusOverlay({ focus, accounts, owner, opened, canOpen, main
 
   const rect = focus.rect;
   const vh = typeof window !== "undefined" ? window.innerHeight : 844;
-  const stageTop = rect ? Math.max(12, Math.min(rect.top, vh - Math.max(540, rect.height + 244))) : undefined;
+  const stageTop = rect ? Math.max(12, Math.min(rect.top, vh - Math.max(460, rect.height + 150))) : undefined;
   const stageStyle = rect
     ? {
         position: "fixed",
@@ -197,6 +215,67 @@ function HomeAccountFocusOverlay({ focus, accounts, owner, opened, canOpen, main
       }
     : undefined;
 
+  function scrollToPage(nextPage) {
+    const el = pagerRef.current;
+    if (!el) return;
+    el.scrollTo({ left: nextPage * el.clientWidth, behavior: reducedMotion ? "instant" : "smooth" });
+  }
+
+  function handlePagerScroll() {
+    const el = pagerRef.current;
+    if (!el || !el.clientWidth) return;
+    const next = Math.max(0, Math.min(1, Math.round(el.scrollLeft / el.clientWidth)));
+    if (next !== page) setPage(next);
+  }
+
+  function handlePagerPointerDown(event) {
+    if (event.pointerType === "touch" || event.button !== 0) return;
+    const el = pagerRef.current;
+    if (!el) return;
+    dragRef.current = {
+      active: true,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startScroll: el.scrollLeft,
+      moved: false,
+    };
+  }
+
+  function handlePagerPointerMove(event) {
+    const drag = dragRef.current;
+    const el = pagerRef.current;
+    if (!drag.active || !el || event.pointerId !== drag.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    if (Math.abs(dx) > 5) {
+      drag.moved = true;
+      el.style.scrollSnapType = "none";
+      if (!el.hasPointerCapture(event.pointerId)) {
+        try { el.setPointerCapture(event.pointerId); } catch {}
+      }
+    }
+    if (drag.moved) {
+      el.scrollLeft = drag.startScroll - dx;
+    }
+  }
+
+  function handlePagerPointerEnd(event) {
+    const drag = dragRef.current;
+    const el = pagerRef.current;
+    if (!drag.active || !el || event.pointerId !== drag.pointerId) return;
+    drag.active = false;
+    el.style.scrollSnapType = "";
+    if (el.hasPointerCapture(event.pointerId)) {
+      try { el.releasePointerCapture(event.pointerId); } catch {}
+    }
+    if (drag.moved) {
+      suppressClickRef.current = true;
+      requestAnimationFrame(() => { suppressClickRef.current = false; });
+      const dx = event.clientX - drag.startX;
+      const target = dx < -28 ? 1 : dx > 28 ? 0 : Math.round(el.scrollLeft / (el.clientWidth || 1));
+      scrollToPage(target);
+    }
+  }
+
   return (
     <motion.div
       className="hxr-focus-backdrop hxr-focus-backdrop--full"
@@ -204,13 +283,12 @@ function HomeAccountFocusOverlay({ focus, accounts, owner, opened, canOpen, main
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: reducedMotion ? 0.01 : 0.24 }}
-      onClick={event => { if (!event.target.closest("button, .is-copyable")) onClose(); }}
+      onClick={event => { if (!suppressClickRef.current && !event.target.closest("button, .is-copyable, .hxr-focus-pager")) onClose(); }}
     >
       <div className="hxr-focus-stage" style={stageStyle}>
         <motion.div
           className="hxr-focus-card"
-          // initial={reducedMotion ? false : { backgroundColor: "rgba(28, 28, 28, 0)", boxShadow: "inset 0 0 0 1px rgba(255, 255, 255, 0), 0 28px 64px rgba(0, 0, 0, 0)" }}
-          animate={{ backgroundColor: "#1c1c1c",}}
+          animate={{ backgroundColor: "#1c1c1c" }}
           exit={{ opacity: 0, scale: 0.98 }}
           transition={{ duration: reducedMotion ? 0.01 : 0.26, ease: [0.22, 1, 0.36, 1] }}
         >
@@ -228,51 +306,94 @@ function HomeAccountFocusOverlay({ focus, accounts, owner, opened, canOpen, main
             <PocketLip bg="#1c1c1c" />
           </div>
 
-          <motion.dl
-            className="hxr-focus-info"
+          <motion.div
+            className="hxr-focus-drawer"
             initial={reducedMotion ? false : { opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: reducedMotion ? 0.01 : 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div>
-              <dt>CARD TYPE</dt>
-              <dd>{cardType}</dd>
+            <div className="hxr-focus-pager-dots" role="tablist" aria-label="Card details and actions">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={page === 0}
+                aria-label="Card details"
+                className={"hxr-focus-pager-dot" + (page === 0 ? " is-active" : "")}
+                onClick={() => scrollToPage(0)}
+              />
+              <button
+                type="button"
+                role="tab"
+                aria-selected={page === 1}
+                aria-label="Card actions"
+                className={"hxr-focus-pager-dot" + (page === 1 ? " is-active" : "")}
+                onClick={() => scrollToPage(1)}
+              />
             </div>
-            <div className={cardNumber ? "is-copyable" : undefined} onClick={cardNumber ? handleCopyNumber : undefined}>
-              <dt>{copied ? "COPIED" : "CARD NUMBER"}</dt>
-              <dd>{cardNumber ? `•••• ${cardNumber.slice(-4)}` : "Virtual"}</dd>
-            </div>
-            <div>
-              <dt>CARDHOLDER</dt>
-              <dd>{owner}</dd>
-            </div>
-            <div>
-              <dt>OPENED</dt>
-              <dd>{openedText}</dd>
-            </div>
-          </motion.dl>
-        </motion.div>
 
-        <motion.div
-          className="hxr-focus-menu"
-          initial={reducedMotion ? false : { opacity: 0, scale: 0.88, y: -8 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.92, y: -6 }}
-          transition={reducedMotion ? { duration: 0.01 } : { ...spring, delay: 0.04 }}
-        >
-          {actions.map(item => (
-            <button
-              key={item.key}
-              type="button"
-              className={"hxr-focus-menu-item" + (item.active ? " is-active" : "")}
-              disabled={item.disabled}
-              onClick={item.onClick}
+            <div
+              ref={pagerRef}
+              className="hxr-focus-pager"
+              onScroll={handlePagerScroll}
+              onPointerDown={handlePagerPointerDown}
+              onPointerMove={handlePagerPointerMove}
+              onPointerUp={handlePagerPointerEnd}
+              onPointerCancel={handlePagerPointerEnd}
             >
-              <span className="hxr-focus-menu-ico"><FocusIcon kind={item.icon} /></span>
-              <span className="hxr-focus-menu-label">{item.label}</span>
-            </button>
-          ))}
+              <dl className="hxr-focus-info hxr-focus-pager-page">
+                <div>
+                  <dt>CARD TYPE</dt>
+                  <dd>{cardType}</dd>
+                </div>
+                <div className={cardNumber ? "is-copyable" : undefined} onClick={cardNumber ? handleCopyNumber : undefined}>
+                  <dt>{copied ? "COPIED" : "CARD NUMBER"}</dt>
+                  <dd>{cardNumber ? `•••• ${cardNumber.slice(-4)}` : "Virtual"}</dd>
+                </div>
+                <div>
+                  <dt>CARDHOLDER</dt>
+                  <dd>{owner}</dd>
+                </div>
+                <div>
+                  <dt>OPENED</dt>
+                  <dd>{openedText}</dd>
+                </div>
+              </dl>
+
+              <div className="hxr-focus-actions-grid hxr-focus-pager-page">
+                {actions.map(item => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    className={"hxr-focus-action-cell" + (item.active ? " is-active" : "")}
+                    disabled={item.disabled}
+                    onClick={() => !suppressClickRef.current && item.onClick()}
+                  >
+                    <span className="hxr-focus-action-kicker">{item.kicker}</span>
+                    <span className="hxr-focus-action-value">
+                      <span className="hxr-focus-action-ico"><FocusIcon kind={item.icon} /></span>
+                      <span className="hxr-focus-action-label">{item.label}</span>
+                    </span>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="hxr-focus-action-cell"
+                  onClick={() => {
+                    if (suppressClickRef.current) return;
+                    onClose();
+                    if (onOpenDisplay) onOpenDisplay();
+                  }}
+                >
+                  <span className="hxr-focus-action-kicker">CUSTOMIZE</span>
+                  <span className="hxr-focus-action-value">
+                    <span className="hxr-focus-action-ico"><FocusIcon kind="sliders" /></span>
+                    <span className="hxr-focus-action-label">Display</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </motion.div>
         </motion.div>
       </div>
     </motion.div>

@@ -8,6 +8,7 @@ import { useSavings } from "./useSavings";
 import { useBankCards } from "./useBankCards";
 import { currentPlayerId } from "./apiClient";
 import { BASE_DESIGNS } from "./bankCardVisuals";
+import { PREFS_EVENT, readAccountOrder, sortAccountsByOrder } from "./homeDisplayPrefs";
 
 const MAIN_DESIGN_IDS = { wallet: 0, crypto: 3, markets: 2, savings: 1 };
 
@@ -85,10 +86,16 @@ function accountUsd(value) {
 
 function useHomeAccounts(balanceHidden = false) {
   const [mainDesigns, setMainDesigns] = useState(getMainDesigns);
+  const [accountOrder, setAccountOrder] = useState(readAccountOrder);
   useEffect(() => {
     const update = () => setMainDesigns(getMainDesigns());
+    const updateOrder = () => setAccountOrder(readAccountOrder());
     window.addEventListener("xw-accounts-changed", update);
-    return () => window.removeEventListener("xw-accounts-changed", update);
+    window.addEventListener(PREFS_EVENT, updateOrder);
+    return () => {
+      window.removeEventListener("xw-accounts-changed", update);
+      window.removeEventListener(PREFS_EVENT, updateOrder);
+    };
   }, []);
   const { wallet, refresh: refreshWallet } = useWalletBalance();
   const { closedPositions } = useClosedPositionsRemote();
@@ -112,12 +119,12 @@ function useHomeAccounts(balanceHidden = false) {
     { key: "markets", ...mainDesigns.markets, label: "Markets", sub: "Stocks & resources", path: "/markets", balance: marketsValue, value: (stocks || commodities) ? hide(accountUsd(marketsValue)) : "—", badge: signed(marketsToday) },
     { key: "savings", ...mainDesigns.savings, label: "Savings", sub: savings ? savings.interestRate + "% APR" : "Savings account", path: "/savings", balance: savings?.balance || 0, value: savings ? hide(accountUsd(savings.balance)) : "—", badge: savings ? signed((savings.balance || 0) * (savings.interestRate || 0) / 1200) : signed(0) },
   ];
-  const accounts = [...base, ...extras.map(item => ({
+  const accounts = sortAccountsByOrder([...base, ...extras.map(item => ({
     key: "account-" + item.id, id: item.id, designId: item.designId, designKey: item.designKey, custom: item.custom,
     label: item.name, sub: "Account · " + item.cardNumber.slice(-4),
     path: "/balancecard?account=" + item.id, value: hide(accountUsd(item.balance)), balance: item.balance,
     number: item.cardNumber, isActive: item.isActiveForTrading, openedAt: item.openedAt, glass: true,
-  }))];
+  }))], accountOrder);
   return { accounts, extras, bank, wallet, refreshWallet, canOpen: !!bank.data && extras.length < bank.data.maxCards };
 }
 

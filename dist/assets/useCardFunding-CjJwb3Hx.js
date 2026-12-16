@@ -1,1 +1,0 @@
-import{Z as d}from"./index-Bp5PjywC.js";function i(){var{data:a}=d(),r=a?a.cards.find(function(n){return n.isActiveForTrading}):null;return{activeCard:r,hasCards:!!(a&&a.cards.length>0)}}export{i as u};

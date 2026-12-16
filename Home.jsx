@@ -12,11 +12,13 @@ import { useHomeAccounts, accountUsd } from "./useHomeAccounts";
 import { useCard } from "./useCard";
 import { HomeAccountPager } from "./HomeAccounts";
 import { HomeAccountFocusOverlay } from "./HomeAccountFocusOverlay";
+import { HomeDisplayOverlay } from "./HomeDisplayOverlay";
+import { ACTION_MAP, PREFS_EVENT, readHomeActions } from "./homeDisplayPrefs";
 import { RewardsPickerModal, MiniGamesModal } from "./HomePickers";
 import { Icon } from "./icons";
 
 // git add .
-// git commit -m "recap overlay home"
+// git commit -m "customization for action buttons has been added"
 // git push -u origin main 
 // роад сделать
 // вдруг понадобится -  http://localhost:5173/ id 000000 pass 123123 (test accaunt)
@@ -53,6 +55,8 @@ function Home() {
   const summary = useHomeSummary();
   const [picker, setPicker] = useState(null);
   const [focusedAccount, setFocusedAccount] = useState(null);
+  const [displayOpen, setDisplayOpen] = useState(false);
+  const [actionIds, setActionIds] = useState(readHomeActions);
   const [viewMode, setViewMode] = useState(() => localStorage.getItem("xw-home-view") === "single" ? "single" : "grid");
   const [balanceHidden, setBalanceHidden] = useState(() => localStorage.getItem("xw-hide-balances") === "1");
   const [selectedAccount, setSelectedAccount] = useState(() => localStorage.getItem("xw-home-account") || "wallet");
@@ -70,6 +74,11 @@ function Home() {
     return () => window.removeEventListener("xw-preferences-changed", update);
   }, []);
 
+  useEffect(() => {
+    const syncDisplay = () => setActionIds(readHomeActions());
+    window.addEventListener(PREFS_EVENT, syncDisplay);
+    return () => window.removeEventListener(PREFS_EVENT, syncDisplay);
+  }, []);
   const homeRef = useRef(null);
   const viewBusy = useRef(false);
 
@@ -110,9 +119,14 @@ function Home() {
   }
   const month = new Date().toLocaleDateString("en-US", { month: "long" });
   const actions = [
-    { kind: "create", label: "Create", onClick: openNewAccount },
-    { kind: "network", label: "Network", onClick: () => navigate("/ecosystem") },
-    { kind: "send", label: "Send", onClick: () => navigate("/send") },
+    ...actionIds.map(id => {
+      const mod = ACTION_MAP[id] || ACTION_MAP.create;
+      return {
+        kind: mod.icon,
+        label: mod.label,
+        onClick: () => (mod.id === "create" ? openNewAccount() : navigate(mod.path)),
+      };
+    }),
     { kind: viewMode === "grid" ? "expand" : "grid", label: "View", onClick: toggleView },
   ];
 
@@ -192,6 +206,15 @@ function Home() {
             mainCard={mainCard}
             reducedMotion={reducedMotion}
             onClose={() => setFocusedAccount(null)}
+            onOpenDisplay={() => { setFocusedAccount(null); setDisplayOpen(true); }}
+          />
+        )}
+        {displayOpen && (
+          <HomeDisplayOverlay
+            key="home-display"
+            accounts={accounts}
+            reducedMotion={reducedMotion}
+            onClose={() => setDisplayOpen(false)}
           />
         )}
       </AnimatePresence>

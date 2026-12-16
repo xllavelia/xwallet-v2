@@ -127,6 +127,7 @@ function BalanceCard() {
   const change = selected?.badge || "";
   const changeUp = /^\+\$?[1-9]/.test(change.replace(/,/g, ""));
   const art = <AccountArt {...design} owner={owner} opened={opened} className="xcd-art" />;
+  const QUICK_NAMES = ["Travel", "Daily", "Reserve", "Trading"];
   const ease = [0.22, 1, 0.36, 1];
   const compact = !fullInfo && screen === "detail" && Boolean(selected);
   const cardType = bankAccount ? "USD account" : selected?.key === "wallet" ? "Main account" : (selected?.label || "Card") + " account";
@@ -298,7 +299,66 @@ function BalanceCard() {
                 </section>
                 {bankAccount && <button type="button" className="xcd-close-account" disabled={busy} onClick={() => show("close")}>Close this account</button>}
               </> : <p className="xcd-note">{bank.isLoading ? "Loading account…" : "This card is not available."}</p>)}
-              {screen === "create" && <><div className="xcd-create-preview">{art}</div><p className="xcd-note xcd-lead">A new USD space for what matters. No opening fee. Starts at $0.00.</p>{bank.isLoading ? <p className="xcd-note">Loading accounts…</p> : canOpen ? <form className="xcd-form" onSubmit={submitOpening}><label className="xcd-field">Account name<input name="accountName" value={name} onChange={e => setName(e.target.value)} maxLength={32} placeholder="Travel, Everyday, Future…" required autoComplete="off" disabled={busy} /></label><button type="button" className="xcd-wide-action" onClick={() => show("design")} disabled={busy || profile.loading}><span className="xcd-ico"><Icon name="palette" /></span><span className="xcd-text"><b>{designName}</b><small>Choose card design</small></span><Icon name="chevron" /></button><button type="submit" className="xcd-primary" disabled={busy || !name.trim()}>{busy ? "Opening…" : "Open account"}</button></form> : <p className="xcd-note">You can open up to five additional accounts.</p>}</>}
+              {screen === "create" && (
+                <div className="xcd-create">
+                  <div className="xcd-create-stage">
+                    <div className="xcd-create-preview">{art}</div>
+                    <div className="xcd-create-meta">
+                      <span className="xcd-create-pill">No opening fee</span>
+                      <span className="xcd-create-pill">Starts at $0.00</span>
+                    </div>
+                  </div>
+                  {bank.isLoading ? (
+                    <p className="xcd-note">Loading accounts…</p>
+                  ) : canOpen ? (
+                    <form className="xcd-form" onSubmit={submitOpening}>
+                      <div className="xcd-field-group">
+                        <label className="xcd-field">
+                          <span>Account name</span>
+                          <input
+                            name="accountName"
+                            value={name}
+                            onChange={e => setName(e.target.value)}
+                            maxLength={32}
+                            placeholder="Travel, Everyday, Future…"
+                            required
+                            autoComplete="off"
+                            disabled={busy}
+                          />
+                        </label>
+                        <div className="xcd-chips" role="group" aria-label="Suggested names">
+                          {QUICK_NAMES.map(preset => (
+                            <button
+                              key={preset}
+                              type="button"
+                              className={"xcd-chip" + (name.trim() === preset ? " is-active" : "")}
+                              disabled={busy}
+                              onClick={() => setName(preset)}
+                            >
+                              {preset}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <button type="button" className="xcd-wide-action xcd-design-picker" onClick={() => show("design")} disabled={busy || profile.loading}>
+                        <span className="xcd-picker-thumb"><AccountArt {...design} owner={owner} opened={opened} className="xcd-art" /></span>
+                        <span className="xcd-text">
+                          <b>{designName}</b>
+                          <small>Card appearance</small>
+                        </span>
+                        <Icon name="chevron" />
+                      </button>
+
+                      <button type="submit" className="xcd-primary" disabled={busy || !name.trim()}>
+                        {busy ? "Opening…" : "Open account"}
+                      </button>
+                    </form>
+                  ) : (
+                    <p className="xcd-note">You can open up to five additional accounts.</p>
+                  )}
+                </div>
+              )}
               {screen === "design" && <DesignSheet catalog={catalog} isAdmin={isAdmin} value={design} busy={busy} busyId={buyingId} onPick={pickDesign} onBuy={buyDesign} onCustom={() => show("custom")} owner={owner} opened={opened} />}
               {screen === "custom" && <CustomSheet initial={design} catalog={catalog} isAdmin={isAdmin} lavxBalance={lavxBalance} vouchers={vouchers} busy={busy} onApply={applyCustom} owner={owner} opened={opened} />}
               {["deposit", "withdraw"].includes(screen) && bankAccount && <>{hero(true)}<div className="xcd-balance"><small>{selected.label}</small><strong>{accountUsd(selected.balance)}</strong></div><form className="xcd-form" onSubmit={submitAmount}><label className="xcd-field">Amount in USD<span className="xcd-amount"><span aria-hidden="true">$</span><input name="amount" type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" required disabled={busy} /></span></label><p className="xcd-note">Available {accountUsd(screen === "deposit" ? wallet.balance : selected.balance)}</p><button type="submit" className="xcd-primary" disabled={busy || !amount}>{busy ? "Moving…" : "Move money"}</button></form></>}

@@ -31,31 +31,105 @@ export async function prepareCardImage(file) {
   } finally { bitmap.close(); }
 }
 function DesignTile({ design, name, meta, selected, locked, disabled, onPick, owner, opened }) {
-  return <button type="button" className={"xcd-tile" + (selected ? " is-selected" : "")} onClick={onPick} disabled={disabled} aria-pressed={selected}>
-    <span className="xcd-tile-art"><AccountArt {...design} owner={owner} opened={opened} className="xcd-art" /></span>
-    <span className="xcd-tile-copy">
-      <span className="xcd-tile-name"><b>{name}</b>{selected && <span className="xcd-tile-check" aria-hidden="true"><Icon name="check" /></span>}</span>
-      <small className="xcd-tile-meta">{locked && !selected && <Icon name="lock" aria-hidden="true" />}{meta}</small>
-    </span>
-  </button>;
+  return (
+    <button
+      type="button"
+      className={"xcd-tile" + (selected ? " is-selected" : "") + (locked ? " is-locked" : "")}
+      onClick={onPick}
+      disabled={disabled}
+      aria-pressed={selected}
+    >
+      <span className="xcd-tile-art">
+        <AccountArt {...design} owner={owner} opened={opened} className="xcd-art" />
+        {selected && <span className="xcd-tile-badge" aria-hidden="true"><Icon name="check" /></span>}
+      </span>
+      <span className="xcd-tile-copy">
+        <span className="xcd-tile-name"><b>{name}</b></span>
+        <small className="xcd-tile-meta">
+          {locked && !selected && <Icon name="lock" aria-hidden="true" />}
+          <span>{meta}</span>
+        </small>
+      </span>
+    </button>
+  );
 }
+
 function DesignSheet({ catalog, isAdmin, value, onPick, onBuy, onCustom, busy, busyId, owner, opened }) {
   const [tab, setTab] = useState("basic");
   const [hint, setHint] = useState("");
   const source = tab === "battlepass" ? "battlepass" : tab === "cases" ? "case" : "shop";
   const items = catalog.filter(item => item.source === source || (tab === "lavx" && item.adminOnly));
+
   function pick(item) {
     if (item.owned || (item.adminOnly && isAdmin)) onPick({ designKey: item.id });
     else if (item.source === "shop") onBuy(item);
     else setHint(item.name + ": " + (item.source === "battlepass" ? "Reach level " + item.level + " on the " + (item.track === "pass" ? "premium" : "free") + " Battle Pass track." : "Unlock this design from a case."));
   }
-  return <div className="xcd-designer">
-    <div className="xcd-tabs" role="group" aria-label="Design categories">{TABS.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} className={tab === key ? "is-active" : ""} disabled={busy} onClick={() => { setTab(key); setHint(""); }}>{label}</button>)}</div>
-    <p className="xcd-lead">Four signature finishes are included with every card. Everything else is earned.</p>
-    {tab === "lavx" && <button type="button" className="xcd-custom-entry" onClick={onCustom} disabled={busy}><span className="xcd-ico"><Icon name="palette" /></span><span className="xcd-text"><b>Make it yours</b><small>Eligible design or one personal photo</small></span><strong>{isAdmin ? "Free" : "50 LAVX"}</strong></button>}
-    {hint && <p className="xcd-note" role="status">{hint}</p>}
-    <div className="xcd-design-grid">{tab === "basic" ? BASE_DESIGNS.map(item => <DesignTile key={item.id} design={{ designId: item.id }} name={item.name} meta="Included" selected={!value?.designKey && !value?.custom && (value?.designId || 0) === item.id} disabled={busy} onPick={() => onPick({ designId: item.id })} owner={owner} opened={opened} />) : items.map(item => <DesignTile key={item.id} design={{ designKey: item.id }} name={item.name} meta={busyId === item.id ? "Unlocking…" : item.owned ? "Owned" : sourceText(item)} selected={value?.designKey === item.id} locked={!item.owned} disabled={busy} onPick={() => pick(item)} owner={owner} opened={opened} />)}</div>
-  </div>;
+
+  return (
+    <div className="xcd-designer">
+      <div className="xcd-tabs" role="group" aria-label="Design categories">
+        {TABS.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={tab === key}
+            className={tab === key ? "is-active" : ""}
+            disabled={busy}
+            onClick={() => { setTab(key); setHint(""); }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "basic" && <p className="xcd-lead">Four signature Xavero finishes included with every card.</p>}
+
+      {tab === "lavx" && (
+        <button type="button" className="xcd-custom-entry" onClick={onCustom} disabled={busy}>
+          <span className="xcd-custom-badge"><Icon name="palette" /></span>
+          <span className="xcd-text">
+            <b>Make it yours</b>
+            <small>Eligible finish or personal photo</small>
+          </span>
+          <span className="xcd-custom-price">{isAdmin ? "Free" : "50 LAVX"}</span>
+        </button>
+      )}
+
+      {hint && <p className="xcd-note xcd-hint" role="status">{hint}</p>}
+
+      <div className="xcd-design-grid">
+        {tab === "basic"
+          ? BASE_DESIGNS.map(item => (
+              <DesignTile
+                key={item.id}
+                design={{ designId: item.id }}
+                name={item.name}
+                meta="Included"
+                selected={!value?.designKey && !value?.custom && (value?.designId || 0) === item.id}
+                disabled={busy}
+                onPick={() => onPick({ designId: item.id })}
+                owner={owner}
+                opened={opened}
+              />
+            ))
+          : items.map(item => (
+              <DesignTile
+                key={item.id}
+                design={{ designKey: item.id }}
+                name={item.name}
+                meta={busyId === item.id ? "Unlocking…" : item.owned ? "Owned" : sourceText(item)}
+                selected={value?.designKey === item.id}
+                locked={!item.owned && !(item.adminOnly && isAdmin)}
+                disabled={busy}
+                onPick={() => pick(item)}
+                owner={owner}
+                opened={opened}
+              />
+            ))}
+      </div>
+    </div>
+  );
 }
 function CustomSheet({ initial, catalog, isAdmin, lavxBalance, vouchers, onApply, busy, owner, opened }) {
   const available = catalog.filter(eligibleCustom);
