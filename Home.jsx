@@ -9,12 +9,14 @@ import { usePlayerProfile } from "./usePlayerProfile";
 import { ProfileAvatar } from "./ProfileShared";
 import { useHomeSummary } from "./useHomeSummary";
 import { useHomeAccounts, accountUsd } from "./useHomeAccounts";
+import { useCard } from "./useCard";
 import { HomeAccountPager } from "./HomeAccounts";
+import { HomeAccountFocusOverlay } from "./HomeAccountFocusOverlay";
 import { RewardsPickerModal, MiniGamesModal } from "./HomePickers";
 import { Icon } from "./icons";
 
 // git add .
-// git commit -m "create network, fix welcome page"
+// git commit -m "recap overlay home"
 // git push -u origin main 
 // роад сделать
 // вдруг понадобится -  http://localhost:5173/ id 000000 pass 123123 (test accaunt)
@@ -50,11 +52,13 @@ function Home() {
   const { data: player } = usePlayerProfile();
   const summary = useHomeSummary();
   const [picker, setPicker] = useState(null);
+  const [focusedAccount, setFocusedAccount] = useState(null);
   const [viewMode, setViewMode] = useState(() => localStorage.getItem("xw-home-view") === "single" ? "single" : "grid");
   const [balanceHidden, setBalanceHidden] = useState(() => localStorage.getItem("xw-hide-balances") === "1");
   const [selectedAccount, setSelectedAccount] = useState(() => localStorage.getItem("xw-home-account") || "wallet");
   const accountOpen = location.pathname === "/balancecard";
   const { accounts, canOpen } = useHomeAccounts(balanceHidden);
+  const { card: mainCard } = useCard();
   const hide = value => balanceHidden ? "••••" : value;
 
   useEffect(() => {
@@ -139,6 +143,7 @@ function Home() {
           canOpen={canOpen}
           onOpenAccount={openNewAccount}
           onOpenDetail={openAccountDetail}
+          onFocusAccount={(targetAccount, targetMode, rect) => setFocusedAccount({ account: targetAccount, mode: targetMode, rect })}
           leaving={accountOpen}
           owner={player?.profile?.username || account?.username || "xavero member"}
           opened={account?.createdAt || player?.profile?.createdAt}
@@ -174,6 +179,21 @@ function Home() {
       <AnimatePresence mode="wait">
         {picker === "rewards" && <RewardsPickerModal key="rewards" onClose={() => setPicker(null)} />}
         {picker === "games" && <MiniGamesModal key="games" onClose={() => setPicker(null)} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {focusedAccount && (
+          <HomeAccountFocusOverlay
+            key="account-focus"
+            focus={focusedAccount}
+            accounts={accounts}
+            owner={player?.profile?.username || account?.username || "xavero member"}
+            opened={account?.createdAt || player?.profile?.createdAt}
+            canOpen={canOpen}
+            mainCard={mainCard}
+            reducedMotion={reducedMotion}
+            onClose={() => setFocusedAccount(null)}
+          />
+        )}
       </AnimatePresence>
     
     </main>

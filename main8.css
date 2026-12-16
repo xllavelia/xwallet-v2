@@ -1223,23 +1223,53 @@ button, input, select, textarea { font-family: inherit; }
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+.xcd-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 740;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.xcd-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 8, 10, 0.62);
+  -webkit-backdrop-filter: blur(22px) saturate(1.15);
+  backdrop-filter: blur(22px) saturate(1.15);
+}
 .xcd-overlay, .xcd-overlay *, .xcd-overlay *::before, .xcd-overlay *::after { box-sizing: border-box; }
 .xcd-shell {
   position: relative;
-  width: min(100%, 412px);
-  height: min(572px, calc(100dvh - 20px));
+  width: min(100%, 416px);
+  height: auto;
+  max-height: min(640px, calc(100dvh - 32px));
   min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid #292929;
-  border-radius: 24px;
-  background: rgba(15, 15, 15, .88);
-  color: #f4f2ec;
-  font-family: var(--font-display);
+  border-radius: 28px;
+  background: #1c1c1c;
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65);
+  color: #f0f1f3;
+  font-family: "Unbounded", sans-serif;
   font-size: 11px;
   font-weight: 400;
   outline: none;
+}
+.xcd-create-preview {
+  width: 216px;
+  max-width: 100%;
+  margin: 4px auto 16px;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+}
+.xcd-create-preview .xcd-art {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 .xcd-header {
   flex: 0 0 56px;
@@ -1398,7 +1428,7 @@ button, input, select, textarea { font-family: inherit; }
 .xcd-shell button:disabled { opacity: .4; cursor: default; }
 .xcd-shell button:active:not(:disabled) { scale: .99; transition-duration: 100ms; }
 .xcd-shell button:focus-visible, .xcd-shell select:focus-visible { outline: 1px solid var(--xlavelia); outline-offset: 3px; }
-.hxr-feature-card .hxr-account-art { filter: none; transition: none; }
+.hxr-feature-card .hxr-account-art { filter: none; transition: transform 380ms cubic-bezier(.22, 1.25, .36, 1); }
 @media (hover: hover) and (pointer: fine) {
   .xcd-shell :is(.xcd-wide-action, .xcd-custom-entry, .xcd-account-list button, .xcd-icon-btn):hover:not(:disabled) { background: #242424; }
   .xcd-quick-btn:hover:not(:disabled) .xcd-quick-ico { background: #242424; }

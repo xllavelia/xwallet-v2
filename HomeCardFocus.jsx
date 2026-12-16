@@ -95,7 +95,8 @@ async function animateAccountView(home, key, change, reducedMotion) {
   ];
   const edge = from.edge ?? to.edge;
   if (edge != null) {
-    layer.style.maskImage = `linear-gradient(to bottom,#000 ${edge - 72}px,rgba(0,0,0,calc(1 - .64 * var(--xac-mask-strength))) ${edge - 31.68}px,rgba(0,0,0,calc(1 - var(--xac-mask-strength))) ${edge}px)`;
+    const slotEdge = edge - 18;
+    layer.style.maskImage = `linear-gradient(to bottom,#000 ${slotEdge - 1}px,rgba(0,0,0,calc(1 - var(--xac-mask-strength))) ${slotEdge}px)`;
     animations.push(layer.animate([
       { "--xac-mask-strength": from.angle ? "1" : "0" },
       { "--xac-mask-strength": "0" },
@@ -135,11 +136,38 @@ async function animateAccountView(home, key, change, reducedMotion) {
       { opacity: 0 },
     ], { duration: 420, easing: EASE, fill: "both" }));
   }
+  const departingLip = snapshot.querySelector(".hxr-pocket-lip");
+  if (departingLip) {
+    animations.push(departingLip.animate([
+      { transform: "translate3d(0,0,0)" },
+      { transform: "translate3d(100vw,0,0)" },
+    ], options));
+    animations.push(departingLip.animate([
+      { opacity: 1 },
+      { opacity: 0 },
+    ], { duration: 300, easing: EASE, fill: "both" }));
+  }
   const destinationSection = destination.closest(".hxr-accounts");
   if (!to.angle) animations.push(destinationSection.animate([
     { transform: "translate3d(-100vw,0,0)" },
     { transform: "translate3d(0,0,0)" },
   ], options));
+  const arrivingLip = destinationSection.querySelector(".hxr-pocket-lip");
+  if (arrivingLip) {
+    animations.push(arrivingLip.animate([
+      { opacity: 0 },
+      { opacity: 0, offset: 0.45 },
+      { opacity: 1, offset: 0.88 },
+      { opacity: 1 },
+    ], { duration: options.duration, easing: EASE, fill: "both" }));
+  }
+  const arrivingBalance = to.angle ? destination.querySelector(".hxr-feature-balance-inner") : null;
+  if (arrivingBalance) {
+    animations.push(arrivingBalance.animate([
+      { opacity: 0, transform: "translate3d(0, 18px, 0) scale(0.96)" },
+      { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
+    ], { delay: 540, duration: 540, easing: "cubic-bezier(.22, 1, .36, 1)", fill: "both" }));
+  }
   const arrivingDots = destinationSection.querySelector(".hxr-pagination");
   if (arrivingDots) {
     if (!to.angle) animations.push(arrivingDots.animate([

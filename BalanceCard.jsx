@@ -88,6 +88,7 @@ function BalanceCard() {
   const { card: mainCard } = useCard();
   const { vouchers, refresh: refreshVouchers } = useVouchers();
   const creating = params.get("open") === "1";
+  const initialScreen = creating ? "create" : params.get("screen") === "design" ? "design" : "detail";
   const param = params.get("account") || "wallet";
   const selectedKey = /^\d+$/.test(param) ? "account-" + param : param;
   const selected = accounts.find(item => item.key === selectedKey);
@@ -97,7 +98,7 @@ function BalanceCard() {
   const isAdmin = Boolean(profile.data?.profile?.isAdmin);
   const catalog = (profile.data?.catalog || []).filter(item => item.kind === "card" && (!item.adminOnly || isAdmin));
   const lavxBalance = Number(profile.data?.lavxBalance || 0);
-  const [screen, setScreen] = useState(creating ? "create" : "detail");
+  const [screen, setScreen] = useState(initialScreen);
   const [direction, setDirection] = useState(1);
   const [visible, setVisible] = useState(true);
   const [name, setName] = useState("");
@@ -141,7 +142,7 @@ function BalanceCard() {
   }, []);
   useEffect(() => { setFlipped(false); }, [screen, selectedKey]);
 
-  useEffect(() => { setScreen(creating ? "create" : "detail"); setDirection(1); setError(""); setAmount(""); }, [creating, selectedKey]);
+  useEffect(() => { setScreen(initialScreen); setDirection(1); setError(""); setAmount(""); }, [initialScreen, selectedKey]);
   useLayoutEffect(() => {
     const root = document.getElementById("root");
     const wasInert = root?.inert;
@@ -249,14 +250,11 @@ function BalanceCard() {
   </div>;
   return createPortal(<AnimatePresence onExitComplete={() => navigate(destination.current, { replace: true })}>
     {visible && <div key="card-overlay" className="xcd-overlay">
-      <motion.div className={"xcd-ambient" + (isLightDesign(design) ? " is-light" : "") + (compact ? " is-compact" : "")} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : 0.5, ease }}>
-        <AccountArt {...design} owner={owner} opened={opened} className="xcd-ambient-art" preserveAspectRatio="xMidYMid slice" />
-      </motion.div>
-      <motion.div className={"xcd-backdrop" + (compact ? " is-card" : "")} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : 0.34, ease }} onClick={() => close()} />
+      <motion.div className="xcd-backdrop" aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : 0.24, ease }} onClick={() => close()} />
       <motion.section ref={shellRef} className={"xcd-shell" + (compact ? " xcd-shell--card" : "")} role="dialog" aria-modal="true" aria-labelledby="xcd-title" aria-busy={busy} tabIndex={-1}
-        initial={{ opacity: 0, y: reducedMotion ? 0 : 18, scale: reducedMotion ? 1 : 0.965 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: reducedMotion ? 0 : 10, scale: reducedMotion ? 1 : 0.985, transition: { duration: reducedMotion ? 0 : 0.24, ease } }}
-        transition={{ duration: reducedMotion ? 0 : 0.52, ease: [0.16, 1, 0.3, 1], opacity: { duration: reducedMotion ? 0 : 0.2, ease } }}>
+        initial={{ opacity: 0, y: reducedMotion ? 0 : 14, scale: reducedMotion ? 1 : 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: reducedMotion ? 0 : 8, scale: reducedMotion ? 1 : 0.975, transition: { duration: reducedMotion ? 0 : 0.2, ease } }}
+        transition={reducedMotion ? { duration: 0.01 } : { type: "spring", stiffness: 400, damping: 32, mass: 0.85 }}>
         {compact ? <CompactCardInfo design={design} owner={owner} opened={opened} title={detailTitle} balance={accountUsd(selected.balance)} cardType={cardType} cardLast4={cardLast4} flipped={flipped} setFlipped={setFlipped} bankAccount={bankAccount} walletAccount={selected.key === "wallet"} moduleLabel={selected.label} busy={busy} loading={profile.loading} isActive={Boolean(selected.isActive)} reducedMotion={reducedMotion} onDeposit={() => show("deposit")} onWithdraw={() => show("withdraw")} onActivate={activate} onOpenModule={() => close(selected.path)} onDesign={() => show("design")} error={error} message={message} /> : <>
         <header className="xcd-header">
           {screen !== baseScreen ? <button type="button" className="xcd-icon-btn" onClick={back} disabled={busy} aria-label="Back"><Icon name="back" /></button> : screen !== "detail" ? <span className="xcd-header-mark"><Icon name="card" /></span> : null}
@@ -300,7 +298,7 @@ function BalanceCard() {
                 </section>
                 {bankAccount && <button type="button" className="xcd-close-account" disabled={busy} onClick={() => show("close")}>Close this account</button>}
               </> : <p className="xcd-note">{bank.isLoading ? "Loading account…" : "This card is not available."}</p>)}
-              {screen === "create" && <>{hero()}<p className="xcd-note xcd-lead">A new USD space for what matters. No opening fee. Starts at $0.00.</p>{bank.isLoading ? <p className="xcd-note">Loading accounts…</p> : canOpen ? <form className="xcd-form" onSubmit={submitOpening}><label className="xcd-field">Account name<input name="accountName" value={name} onChange={e => setName(e.target.value)} maxLength={32} placeholder="Travel, Everyday, Future…" required autoComplete="off" disabled={busy} /></label><button type="button" className="xcd-wide-action" onClick={() => show("design")} disabled={busy || profile.loading}><span className="xcd-ico"><Icon name="palette" /></span><span className="xcd-text"><b>{designName}</b><small>Choose card design</small></span><Icon name="chevron" /></button><button type="submit" className="xcd-primary" disabled={busy || !name.trim()}>{busy ? "Opening…" : "Open account"}</button></form> : <p className="xcd-note">You can open up to five additional accounts.</p>}</>}
+              {screen === "create" && <><div className="xcd-create-preview">{art}</div><p className="xcd-note xcd-lead">A new USD space for what matters. No opening fee. Starts at $0.00.</p>{bank.isLoading ? <p className="xcd-note">Loading accounts…</p> : canOpen ? <form className="xcd-form" onSubmit={submitOpening}><label className="xcd-field">Account name<input name="accountName" value={name} onChange={e => setName(e.target.value)} maxLength={32} placeholder="Travel, Everyday, Future…" required autoComplete="off" disabled={busy} /></label><button type="button" className="xcd-wide-action" onClick={() => show("design")} disabled={busy || profile.loading}><span className="xcd-ico"><Icon name="palette" /></span><span className="xcd-text"><b>{designName}</b><small>Choose card design</small></span><Icon name="chevron" /></button><button type="submit" className="xcd-primary" disabled={busy || !name.trim()}>{busy ? "Opening…" : "Open account"}</button></form> : <p className="xcd-note">You can open up to five additional accounts.</p>}</>}
               {screen === "design" && <DesignSheet catalog={catalog} isAdmin={isAdmin} value={design} busy={busy} busyId={buyingId} onPick={pickDesign} onBuy={buyDesign} onCustom={() => show("custom")} owner={owner} opened={opened} />}
               {screen === "custom" && <CustomSheet initial={design} catalog={catalog} isAdmin={isAdmin} lavxBalance={lavxBalance} vouchers={vouchers} busy={busy} onApply={applyCustom} owner={owner} opened={opened} />}
               {["deposit", "withdraw"].includes(screen) && bankAccount && <>{hero(true)}<div className="xcd-balance"><small>{selected.label}</small><strong>{accountUsd(selected.balance)}</strong></div><form className="xcd-form" onSubmit={submitAmount}><label className="xcd-field">Amount in USD<span className="xcd-amount"><span aria-hidden="true">$</span><input name="amount" type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" required disabled={busy} /></span></label><p className="xcd-note">Available {accountUsd(screen === "deposit" ? wallet.balance : selected.balance)}</p><button type="submit" className="xcd-primary" disabled={busy || !amount}>{busy ? "Moving…" : "Move money"}</button></form></>}
