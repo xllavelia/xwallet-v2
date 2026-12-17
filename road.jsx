@@ -31,6 +31,7 @@ const Get = lazy(() => import("./Get"));
 const Profile = lazy(() => import("./Profile"));
 const Community = lazy(() => import("./Community"));
 const History = lazy(() => import("./History"));
+const HistoryStats = lazy(() => import("./HistoryStats"));
 const State = lazy(() => import("./State"));
 const Bonus = lazy(() => import("./Bonus"));
 const Referral = lazy(() => import("./Referral"));
@@ -92,6 +93,7 @@ const islandRoutes = [
   { path: "profile", element: routeElement(Profile) },
   { path: "community", element: routeElement(Community) },
   { path: "history", element: routeElement(History) },
+  { path: "history/stats", element: routeElement(HistoryStats) },
   { path: "state", element: routeElement(State) },
   { path: "bonus", element: routeElement(Bonus) },
   { path: "referral", element: routeElement(Referral) },

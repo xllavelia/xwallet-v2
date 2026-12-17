@@ -1,0 +1,1 @@
+import{ae as d}from"./index-BvRxgc-W.js";function e(){var{data:a}=d(),r=a?a.cards.find(function(n){return n.isActiveForTrading}):null;return{activeCard:r,hasCards:!!(a&&a.cards.length>0)}}export{e as u};

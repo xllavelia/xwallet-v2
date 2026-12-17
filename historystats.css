@@ -1,0 +1,636 @@
+/* ── History → Statistics module ─────────────────────────────
+   Открывается по месячным виджетам сверху истории (маршрут /history/stats).
+   Тёмная графика xavero: #101010, поверхности #1c1c1c, акцент #f0dfad, без рамок. */
+
+.hstat-screen {
+  min-height: 100%;
+  color: #f0f1f3;
+}
+
+.hstat-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 16px 10px;
+}
+
+.hstat-page-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #f0f1f3;
+}
+
+.hstat-topbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hstat-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #1c1c1c;
+  color: #f0f1f3;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease, transform 0.14s ease;
+}
+
+.hstat-icon-btn:hover { background: #262628; }
+.hstat-icon-btn:active { transform: scale(0.92); }
+.hstat-icon-btn:focus-visible { outline: 1px solid var(--xlavelia); outline-offset: 2px; }
+
+.hstat-loading {
+  padding: 72px 0;
+  text-align: center;
+  font-size: 12px;
+  color: rgba(240, 241, 243, 0.42);
+}
+
+.hstat-body {
+  padding: 4px 16px 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ── Period switcher (Day / Week / Month / Year) ───────────── */
+.hstat-period-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #1c1c1c;
+}
+
+.hstat-period-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(240, 241, 243, 0.54);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.18s ease;
+}
+
+.hstat-period-btn.is-active {
+  color: #101010;
+}
+
+.hstat-period-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--xlavelia);
+  z-index: 0;
+}
+
+.hstat-period-label {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Hero metric ───────────────────────────────────────────── */
+.hstat-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 2px;
+  text-align: center;
+}
+
+.hstat-metric-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hstat-metric-tab {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(240, 241, 243, 0.45);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.hstat-metric-tab.is-active {
+  background: #1c1c1c;
+  color: #f0f1f3;
+}
+
+.hstat-total {
+  font-size: clamp(32px, 9.6vw, 44px);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -1.4px;
+  color: var(--xlavelia);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s ease;
+}
+
+.hstat-total.is-net { color: var(--xlavelia); }
+.hstat-total.is-out { color: #f28b9a; }
+.hstat-total.is-in { color: #7ce0a8; }
+
+.hstat-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(240, 223, 173, 0.11);
+  color: var(--xlavelia);
+  font-size: 10.5px;
+  font-weight: 600;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.hstat-pill.is-net {
+  background: rgba(240, 223, 173, 0.11);
+  color: var(--xlavelia);
+}
+
+.hstat-pill.is-out {
+  background: rgba(242, 139, 154, 0.12);
+  color: #f28b9a;
+}
+
+.hstat-pill.is-in {
+  background: rgba(124, 224, 168, 0.12);
+  color: #7ce0a8;
+}
+
+.hstat-pill.is-muted {
+  background: #1c1c1c;
+  color: rgba(240, 241, 243, 0.44);
+}
+
+/* ── Interactive dual spline chart ─────────────────────────── */
+.hstat-chart-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hstat-chart-wrap {
+  position: relative;
+  width: 100%;
+  padding-top: 38px;
+}
+
+.hstat-callout {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 6px 11px;
+  border-radius: 14px;
+  background: var(--xlavelia);
+  color: #101010;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 2;
+  transition: left 0.12s ease-out, top 0.12s ease-out;
+}
+
+.hstat-callout.is-net {
+  background: var(--xlavelia);
+}
+
+.hstat-callout.is-out {
+  background: #f28b9a;
+}
+
+.hstat-callout.is-in {
+  background: #7ce0a8;
+}
+
+.hstat-callout::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid var(--xlavelia);
+}
+
+.hstat-callout.is-out::after {
+  border-top-color: #f28b9a;
+}
+
+.hstat-callout.is-in::after {
+  border-top-color: #7ce0a8;
+}
+
+.hstat-callout-val {
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hstat-callout-sub {
+  font-size: 8.5px;
+  font-weight: 600;
+  opacity: 0.72;
+  line-height: 1.1;
+}
+
+.hstat-svg {
+  display: block;
+  width: 100%;
+  height: 154px;
+  touch-action: pan-y;
+  cursor: crosshair;
+  overflow: visible;
+}
+
+.hstat-axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+}
+
+.hstat-axis-tick {
+  border: 0;
+  padding: 2px 4px;
+  background: none;
+  font-family: inherit;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: rgba(240, 241, 243, 0.34);
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+
+.hstat-axis-tick.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.hstat-axis-tick.is-active {
+  color: #f0f1f3;
+  opacity: 1;
+}
+
+.hstat-chart-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 2px;
+}
+
+.hstat-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(240, 241, 243, 0.56);
+  font-variant-numeric: tabular-nums;
+}
+
+.hstat-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hstat-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.hstat-dot-net { background: var(--xlavelia); }
+.hstat-dot-out { background: #f28b9a; }
+.hstat-dot-in { background: #7ce0a8; }
+
+/* ── 2x2 KPI Bento ─────────────────────────────────────────── */
+.hstat-kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.hstat-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 15px;
+  border-radius: 20px;
+  background: #1c1c1c;
+}
+
+.hstat-kpi-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(240, 241, 243, 0.48);
+}
+
+.hstat-kpi-val {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.4px;
+  color: #f0f1f3;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hstat-kpi-val.is-out { color: #f28b9a; }
+.hstat-kpi-val.is-in { color: #7ce0a8; }
+
+.hstat-kpi-sub {
+  font-size: 9.5px;
+  color: rgba(240, 241, 243, 0.38);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Sheets: Top categories & Transaction History ──────────── */
+.hstat-sheet {
+  padding: 18px 16px 14px;
+  border-radius: 26px;
+  background: #1c1c1c;
+}
+
+.hstat-tx-sheet {
+  padding-top: 10px;
+}
+
+.hstat-sheet-grab {
+  width: 34px;
+  height: 4px;
+  margin: 0 auto 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.hstat-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.hstat-sheet-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #f0f1f3;
+}
+
+.hstat-sheet-meta {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgba(240, 241, 243, 0.4);
+}
+
+.hstat-view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--xlavelia);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hstat-view-all:active { opacity: 0.72; }
+
+/* ── Categories with share bars ────────────────────────────── */
+.hstat-cat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hstat-cat-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hstat-row-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+
+.hstat-cat-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hstat-cat-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.hstat-row-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #f0f1f3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hstat-cat-pct {
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(240, 241, 243, 0.42);
+  font-variant-numeric: tabular-nums;
+}
+
+.hstat-row-amount {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f0f1f3;
+  font-variant-numeric: tabular-nums;
+}
+
+.hstat-cat-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.hstat-cat-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ── Recent Transactions ───────────────────────────────────── */
+.hstat-tx-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hstat-tx-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hstat-tx-date {
+  padding: 2px 0 6px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(240, 241, 243, 0.36);
+}
+
+.hstat-tx-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.16s ease;
+}
+
+.hstat-tx-row:hover { background: rgba(255, 255, 255, 0.04); }
+.hstat-tx-row:active { background: rgba(255, 255, 255, 0.07); }
+
+.hstat-tx-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hstat-tx-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #f0f1f3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hstat-tx-time {
+  font-size: 10px;
+  color: rgba(240, 241, 243, 0.42);
+}
+
+.hstat-tx-right {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.hstat-tx-amount {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f28b9a;
+  font-variant-numeric: tabular-nums;
+}
+
+.hstat-tx-amount.is-pos {
+  color: #7ce0a8;
+}
+
+.hstat-tx-source {
+  font-size: 9.5px;
+  color: rgba(240, 241, 243, 0.42);
+}
+
+.hstat-empty {
+  margin: 0;
+  padding: 18px 0 12px;
+  text-align: center;
+  font-size: 11.5px;
+  color: rgba(240, 241, 243, 0.4);
+}
+
+.hstat-body .hm-load-error { margin: 0; }
+
+@media (max-width: 380px) {
+  .hstat-body { padding: 4px 12px 110px; gap: 14px; }
+  .hstat-kpi-val { font-size: 15.5px; }
+  .hstat-row-icon { width: 34px; height: 34px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hstat-icon-btn,
+  .hstat-period-btn,
+  .hstat-callout,
+  .hstat-cat-fill,
+  .hstat-tx-row { transition: none; }
+  .hstat-icon-btn:active { transform: none; }
+}

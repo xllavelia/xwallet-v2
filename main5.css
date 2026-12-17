@@ -3314,9 +3314,7 @@ border: none;
 }
 .hm-btn:active { transform: scale(0.97); }
 .hm-btn-primary {
-  background: var(--xlavelia);
-  border-color: var(--xlavelia);
-  color: #141414;
+background-color: #242424;
   box-shadow: none;
 }
 .hm-btn-danger {

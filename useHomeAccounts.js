@@ -1,16 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useWalletBalance } from "./useWallet";
-import { useClosedPositionsRemote } from "./usePositions";
 import { useStockPortfolio } from "./useStocks";
 import { useCommodityPortfolio } from "./useCommodities";
 import { useCard } from "./useCard";
 import { useSavings } from "./useSavings";
 import { useBankCards } from "./useBankCards";
+import { buildActivity, startOfDay, sumCashFlow, useHistoryData } from "./historyData";
 import { currentPlayerId } from "./apiClient";
 import { BASE_DESIGNS } from "./bankCardVisuals";
 import { PREFS_EVENT, readAccountOrder, sortAccountsByOrder } from "./homeDisplayPrefs";
 
 const MAIN_DESIGN_IDS = { wallet: 0, crypto: 3, markets: 2, savings: 1 };
+// Для бейджа кошелька хватает денежных источников истории.
+const WALLET_FLOW_SOURCES = ["activity", "closed", "transfers", "crypto", "savings"];
 
 // Дизайны хранятся на устройстве, поэтому ключи привязаны к аккаунту: чужой профиль не наследует скины.
 function scopedKey(name) {
@@ -85,6 +88,7 @@ function accountUsd(value) {
 }
 
 function useHomeAccounts(balanceHidden = false) {
+  const location = useLocation();
   const [mainDesigns, setMainDesigns] = useState(getMainDesigns);
   const [accountOrder, setAccountOrder] = useState(readAccountOrder);
   useEffect(() => {
@@ -98,7 +102,6 @@ function useHomeAccounts(balanceHidden = false) {
     };
   }, []);
   const { wallet, refresh: refreshWallet } = useWalletBalance();
-  const { closedPositions } = useClosedPositionsRemote();
   const { portfolio: stocks } = useStockPortfolio();
   const { portfolio: commodities } = useCommodityPortfolio();
   const { card } = useCard();
@@ -106,15 +109,19 @@ function useHomeAccounts(balanceHidden = false) {
   const bank = useBankCards();
   const hide = value => balanceHidden ? "••••" : value;
   const signed = value => hide((value >= 0 ? "+" : "−") + accountUsd(Math.abs(Number(value) || 0)));
-  const since = Date.now() - 86400000;
-  const change = closedPositions.reduce((total, position) => new Date(position.closedAt).getTime() >= since ? total + (parseFloat(position.pnl) || 0) : total, 0);
+  // Бейдж кошелька считаем по реальным денежным потокам истории за сегодня.
+  // Пересчитываем при возврате на экран (смена маршрута, фокус окна).
+  const history = useHistoryData(WALLET_FLOW_SOURCES, location.pathname);
+  const historyEvents = useMemo(() => buildActivity(history.data), [history.data]);
+  const walletToday = useMemo(() => sumCashFlow(historyEvents, startOfDay()), [historyEvents]);
+  const historyReady = !history.loading && !history.errors.length;
   const extras = bank.data ? bank.data.cards : [];
   // Крипта и акции/ресурсы — два отдельных счёта
   const cryptoValue = Number(card && card.balanceUsd) || 0;
   const marketsValue = (Number(stocks && stocks.totalValue) || 0) + (Number(commodities && commodities.totalValue) || 0);
   const marketsToday = (Number(stocks && stocks.todayChangeAmount) || 0) + (Number(commodities && commodities.todayChangeAmount) || 0);
   const base = [
-    { key: "wallet", ...mainDesigns.wallet, label: "Wallet", sub: "Main account", path: "/balancecard?account=wallet", value: hide(accountUsd(wallet.balance)), badge: signed(change), balance: wallet.balance, primary: true, isActive: !extras.some(item => item.isActiveForTrading), glass: true, opened: walletSince() },
+    { key: "wallet", ...mainDesigns.wallet, label: "Wallet", sub: "Main account", path: "/balancecard?account=wallet", value: hide(accountUsd(wallet.balance)), badge: historyReady ? signed(walletToday.net) : "", balance: wallet.balance, primary: true, isActive: !extras.some(item => item.isActiveForTrading), glass: true, opened: walletSince() },
     { key: "crypto", ...mainDesigns.crypto, label: "Crypto", sub: "BTC · ETH · SOL · TON", path: "/crypto", balance: cryptoValue, value: card ? hide(accountUsd(cryptoValue)) : "—", badge: signed(card?.todayChange ?? card?.pnl ?? 0) },
     { key: "markets", ...mainDesigns.markets, label: "Markets", sub: "Stocks & resources", path: "/markets", balance: marketsValue, value: (stocks || commodities) ? hide(accountUsd(marketsValue)) : "—", badge: signed(marketsToday) },
     { key: "savings", ...mainDesigns.savings, label: "Savings", sub: savings ? savings.interestRate + "% APR" : "Savings account", path: "/savings", balance: savings?.balance || 0, value: savings ? hide(accountUsd(savings.balance)) : "—", badge: savings ? signed((savings.balance || 0) * (savings.interestRate || 0) / 1200) : signed(0) },

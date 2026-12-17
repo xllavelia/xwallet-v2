@@ -18,7 +18,7 @@ import { RewardsPickerModal, MiniGamesModal } from "./HomePickers";
 import { Icon } from "./icons";
 
 // git add .
-// git commit -m "customization for action buttons has been added"
+// git commit -m "recap history stat and trade module"
 // git push -u origin main 
 // роад сделать
 // вдруг понадобится -  http://localhost:5173/ id 000000 pass 123123 (test accaunt)
