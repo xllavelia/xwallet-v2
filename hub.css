@@ -124,6 +124,7 @@
   align-items: center;
   gap: 11px;
   padding: 10px 0;
+  border-radius: 14px;
   text-align: left;
 }
 
@@ -200,7 +201,6 @@
 .hub-equity-legend > div:last-child span i { background: rgba(244, 242, 236, 0.28); }
 .hub-equity-legend b { display: flex; align-items: baseline; gap: 6px; font-size: 11px; font-weight: 650; }
 .hub-equity-legend small { color: var(--mkt-mute); font-size: 8px; font-weight: 500; }
-
 .hub-explore { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px; border-radius: 20px; background: var(--mkt-panel); text-align: left; }
 .hub-explore > span { display: flex; flex-direction: column; gap: 5px; }
 .hub-explore b { font-size: 11px; font-weight: 650; }

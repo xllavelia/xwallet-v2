@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Icon } from "./icons";
+import { AccountDeleteDialog } from "./AccountDeleteDialog";
 import {
   ACTION_CATALOG,
   ACTION_MAP,
+  readAccountOrder,
   readHomeActions,
   writeHomeActions,
   writeAccountOrder,
@@ -14,17 +16,18 @@ function HomeDisplayOverlay({ accounts, onClose, reducedMotion }) {
   const [tab, setTab] = useState("actions");
   const [selectedSlot, setSelectedSlot] = useState(0);
   const [actions, setActions] = useState(readHomeActions);
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   useEffect(() => {
     const onKeyDown = event => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-      }
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      if (pendingDelete) setPendingDelete(null);
+      else onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  }, [onClose, pendingDelete]);
 
   function pickModule(moduleId) {
     const next = [...actions];
@@ -56,6 +59,16 @@ function HomeDisplayOverlay({ accounts, onClose, reducedMotion }) {
     resetHomeDisplayPrefs();
     setActions(readHomeActions());
     setSelectedSlot(0);
+    setPendingDelete(null);
+  }
+
+  function handleDeleted(account) {
+    setPendingDelete(null);
+    // Удалённый счёт не должен оставаться в сохранённом порядке.
+    const order = readAccountOrder();
+    if (order.includes(account.key)) {
+      writeAccountOrder(order.filter(key => key !== account.key));
+    }
   }
 
   const spring = reducedMotion
@@ -97,7 +110,7 @@ function HomeDisplayOverlay({ accounts, onClose, reducedMotion }) {
             role="tab"
             aria-selected={tab === "actions"}
             className={tab === "actions" ? "is-active" : ""}
-            onClick={() => setTab("actions")}
+            onClick={() => { setTab("actions"); setPendingDelete(null); }}
           >
             Action buttons
           </button>
@@ -106,7 +119,7 @@ function HomeDisplayOverlay({ accounts, onClose, reducedMotion }) {
             role="tab"
             aria-selected={tab === "order"}
             className={tab === "order" ? "is-active" : ""}
-            onClick={() => setTab("order")}
+            onClick={() => { setTab("order"); setPendingDelete(null); }}
           >
             Accounts order
           </button>
@@ -159,6 +172,19 @@ function HomeDisplayOverlay({ accounts, onClose, reducedMotion }) {
                 })}
               </div>
             </>
+          ) : pendingDelete ? (
+            <motion.div
+              className="hxr-display-confirm"
+              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reducedMotion ? 0.01 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <AccountDeleteDialog
+                account={pendingDelete}
+                onCancel={() => setPendingDelete(null)}
+                onDeleted={handleDeleted}
+              />
+            </motion.div>
           ) : (
             <>
               <p className="hxr-display-hint">Reorder how your accounts appear in both compact and full views.</p>
@@ -186,6 +212,16 @@ function HomeDisplayOverlay({ accounts, onClose, reducedMotion }) {
                       >
                         ↓
                       </button>
+                      {acc.key.startsWith("account-") && acc.id != null && (
+                        <button
+                          type="button"
+                          className="hxr-display-order-del"
+                          onClick={() => setPendingDelete(acc)}
+                          aria-label={`Delete ${acc.label}`}
+                        >
+                          <Icon name="trash" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}

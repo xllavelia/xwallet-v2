@@ -11,6 +11,8 @@ import { useCard } from "./useCard";
 import { useVouchers } from "./useVouchers";
 import { AccountArt, BASE_DESIGNS, CARD_COLORS, openedLabel } from "./bankCardVisuals";
 import { DesignSheet, CustomSheet } from "./CardDesigner";
+import { OdometerValue } from "./OdometerValue";
+import { AccountDeleteDialog } from "./AccountDeleteDialog";
 import { Icon } from "./icons";
 
 function designOf(account) {
@@ -56,7 +58,7 @@ function CompactCardInfo({ design, owner, opened, title, balance, cardType, card
         <div className="xcd3-face xcd3-back" inert={!flipped || undefined} onClick={() => setFlipped(false)}>
           <span className="xcd3-stripe" aria-hidden="true" />
           <div className="xcd3-brand">XAVERO</div>
-          <div className="xcd3-balance"><small>Balance</small><strong>{balance}</strong></div>
+          <div className="xcd3-balance"><small>Balance</small><strong><OdometerValue value={balance} reducedMotion={reducedMotion} /></strong></div>
           <dl className="xcd3-rows">
             <div><dt>Card type</dt><dd>{cardType}</dd></div>
             {cardLast4 && <div><dt>Card number</dt><dd>•••• {cardLast4}</dd></div>}
@@ -110,6 +112,7 @@ function BalanceCard() {
   const [message, setMessage] = useState("");
   const [fullInfo, setFullInfo] = useState(() => localStorage.getItem("xw-full-card-info") === "1");
   const [flipped, setFlipped] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const busyRef = useRef(false);
   const closingRef = useRef(false);
   const destination = useRef("/");
@@ -175,7 +178,7 @@ function BalanceCard() {
         if (screen === baseScreen) close(); else back();
       }
       if (event.key !== "Tab") return;
-      const items = [...shellRef.current.querySelectorAll("button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex='0']")].filter(item => item.getClientRects().length);
+      const items = [...shellRef.current.querySelectorAll("button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex='0']")].filter(item => item.getClientRects().length && !item.closest("[inert]"));
       const first = items[0], last = items.at(-1);
       if (!first) { event.preventDefault(); return; }
       if (event.shiftKey && (document.activeElement === first || document.activeElement === shellRef.current)) { event.preventDefault(); last.focus(); }
@@ -257,22 +260,22 @@ function BalanceCard() {
         exit={{ opacity: 0, y: reducedMotion ? 0 : 8, scale: reducedMotion ? 1 : 0.975, transition: { duration: reducedMotion ? 0 : 0.2, ease } }}
         transition={reducedMotion ? { duration: 0.01 } : { type: "spring", stiffness: 400, damping: 32, mass: 0.85 }}>
         {compact ? <CompactCardInfo design={design} owner={owner} opened={opened} title={detailTitle} balance={accountUsd(selected.balance)} cardType={cardType} cardLast4={cardLast4} flipped={flipped} setFlipped={setFlipped} bankAccount={bankAccount} walletAccount={selected.key === "wallet"} moduleLabel={selected.label} busy={busy} loading={profile.loading} isActive={Boolean(selected.isActive)} reducedMotion={reducedMotion} onDeposit={() => show("deposit")} onWithdraw={() => show("withdraw")} onActivate={activate} onOpenModule={() => close(selected.path)} onDesign={() => show("design")} error={error} message={message} /> : <>
-        <header className="xcd-header">
+        <header className="xcd-header" inert={deleteTarget || undefined}>
           {screen !== baseScreen ? <button type="button" className="xcd-icon-btn" onClick={back} disabled={busy} aria-label="Back"><Icon name="back" /></button> : screen !== "detail" ? <span className="xcd-header-mark"><Icon name="card" /></span> : null}
           <div className={"xcd-headings" + (screen === "detail" ? " xcd-headings--detail" : "")}>
-            {screen === "detail" ? <h1 id="xcd-title">{detailTitle}</h1> : <><small>XAVERO / {creating ? "NEW ACCOUNT" : "YOUR CARD"}</small><h1 id="xcd-title">{title}</h1></>}
+            {screen === "detail" ? <h1 id="xcd-title">{detailTitle}</h1> : <><h1 id="xcd-title">{title}</h1></>}
           </div>
           {screen === "detail" && cardLast4 && <span className="xcd-number-pill">•••• {cardLast4}</span>}
           <button type="button" className="xcd-icon-btn" onClick={() => close()} disabled={busy} aria-label="Close card information"><Icon name="close" /></button>
         </header>
-        <div className="xcd-scroll" ref={scrollRef}>
+        <div className="xcd-scroll" ref={scrollRef} inert={deleteTarget || undefined}>
           {error && <p className="xcd-error" role="alert">{error}</p>}{message && <p className="xcd-success" role="status">{message}</p>}
           {bank.error && <p className="xcd-error" role="alert">{bank.error}<button type="button" onClick={bank.refresh}>Try again</button></p>}
           <AnimatePresence mode="wait" initial={false} custom={direction} onExitComplete={() => scrollRef.current?.scrollTo({ top: 0 })}>
             <motion.div key={screen + selectedKey} className="xcd-screen" custom={direction} variants={screenVariants} initial="enter" animate="center" exit="exit">
               {screen === "detail" && (selected ? <>
                 {hero(true)}
-                <div className="xcd-balance"><p>{accountUsd(selected.balance)}</p><span className={"xcd-change" + (changeUp ? " is-up" : "")}>{change || selected.sub}</span></div>
+                <div className="xcd-balance"><p><OdometerValue value={accountUsd(selected.balance)} reducedMotion={reducedMotion} /></p><span className={"xcd-change" + (changeUp ? " is-up" : "")}>{change || selected.sub}</span></div>
                 <div className="xcd-quick">
                   {selected.glass ? <>
                     {!bankAccount && canOpen && <button type="button" className="xcd-quick-btn" disabled={busy} onClick={() => navigate("/balancecard?open=1", { replace: true })}><span className="xcd-quick-ico"><Icon name="plus" /></span><b></b></button>}
@@ -286,7 +289,13 @@ function BalanceCard() {
                     <button type="button" className="xcd-quick-btn" onClick={() => show("design")} disabled={busy || profile.loading} aria-label="Change design"><span className="xcd-quick-ico"><Icon name="palette" /></span><b>Design</b></button>
                   </>}
                 </div>
-                {selected.key === "wallet" && <div className="xcd-account-list">{accounts.filter(item => item.key !== "wallet").map(item => <button key={item.key} type="button" disabled={busy} onClick={() => { navigate("/balancecard?account=" + (item.id || item.key), { replace: true }); setMessage(""); }}><AccountArt {...designOf(item)} owner={owner} opened={item.openedAt || opened} className="xcd-thumb" /><span className="xcd-text"><b>{item.label}</b><small>{item.sub}</small></span><Icon name="chevron" /></button>)}{canOpen && <button type="button" className="xcd-add-account" disabled={busy} onClick={() => navigate("/balancecard?open=1", { replace: true })}><span className="xcd-ico"><Icon name="plus" /></span><b>Open an account</b></button>}</div>}
+                {selected.key === "wallet" && <div className="xcd-account-list">{accounts.filter(item => item.key !== "wallet").map(item => {
+                  const removable = item.key.startsWith("account-") && item.id != null;
+                  return <div key={item.key} className="xcd-account-row">
+                    <button type="button" className="xcd-account-open" disabled={busy} onClick={() => { navigate("/balancecard?account=" + (item.id || item.key), { replace: true }); setMessage(""); }}><AccountArt {...designOf(item)} owner={owner} opened={item.openedAt || opened} className="xcd-thumb" /><span className="xcd-text"><b>{item.label}</b><small>{item.sub}</small></span><Icon name="chevron" /></button>
+                    {removable && <button type="button" className="xcd-account-del" disabled={busy} onClick={() => setDeleteTarget(item)} aria-label={`Delete ${item.label}`}><Icon name="trash" /></button>}
+                  </div>;
+                })}{canOpen && <button type="button" className="xcd-add-account" disabled={busy} onClick={() => navigate("/balancecard?open=1", { replace: true })}><span className="xcd-ico"><Icon name="plus" /></span><b>Open an account</b></button>}</div>}
 
                 <section className="xcd-info">
                   <header><h2>Card info</h2><span className="xcd-info-ico"><Icon name="info" /></span></header>
@@ -361,11 +370,39 @@ function BalanceCard() {
               )}
               {screen === "design" && <DesignSheet catalog={catalog} isAdmin={isAdmin} value={design} busy={busy} busyId={buyingId} onPick={pickDesign} onBuy={buyDesign} onCustom={() => show("custom")} owner={owner} opened={opened} />}
               {screen === "custom" && <CustomSheet initial={design} catalog={catalog} isAdmin={isAdmin} lavxBalance={lavxBalance} vouchers={vouchers} busy={busy} onApply={applyCustom} owner={owner} opened={opened} />}
-              {["deposit", "withdraw"].includes(screen) && bankAccount && <>{hero(true)}<div className="xcd-balance"><small>{selected.label}</small><strong>{accountUsd(selected.balance)}</strong></div><form className="xcd-form" onSubmit={submitAmount}><label className="xcd-field">Amount in USD<span className="xcd-amount"><span aria-hidden="true">$</span><input name="amount" type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" required disabled={busy} /></span></label><p className="xcd-note">Available {accountUsd(screen === "deposit" ? wallet.balance : selected.balance)}</p><button type="submit" className="xcd-primary" disabled={busy || !amount}>{busy ? "Moving…" : "Move money"}</button></form></>}
+              {["deposit", "withdraw"].includes(screen) && bankAccount && <>{hero(true)}<div className="xcd-balance"><small>{selected.label}</small><strong><OdometerValue value={accountUsd(selected.balance)} reducedMotion={reducedMotion} /></strong></div><form className="xcd-form" onSubmit={submitAmount}><label className="xcd-field">Amount in USD<span className="xcd-amount"><span aria-hidden="true">$</span><input name="amount" type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" required disabled={busy} /></span></label><p className="xcd-note">Available {accountUsd(screen === "deposit" ? wallet.balance : selected.balance)}</p><button type="submit" className="xcd-primary" disabled={busy || !amount}>{busy ? "Moving…" : "Move money"}</button></form></>}
               {screen === "close" && bankAccount && <div className="xcd-confirm"><span className="xcd-confirm-mark"><Icon name="trash" /></span><h2>Close {selected.label}?</h2><p>Withdraw the balance before closing. This account cannot be restored.</p><div className="xcd-confirm-actions"><button type="button" className="xcd-wide-action" disabled={busy} onClick={() => show("detail", -1)}><span className="xcd-text"><b>Keep account</b><small>Nothing will change</small></span></button><button type="button" className="xcd-danger" disabled={busy || Number(selected.balance) !== 0} onClick={submitClose}>{busy ? "Closing…" : "Close account"}</button></div>{Number(selected.balance) !== 0 && <p className="xcd-note">Move {accountUsd(selected.balance)} to Wallet first.</p>}</div>}
             </motion.div>
           </AnimatePresence>
         </div>
+        <AnimatePresence>
+          {deleteTarget && (
+            <motion.div
+              className="xcd-delete-layer"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reducedMotion ? 0.01 : 0.18 }}
+            >
+              <motion.div
+                className="xcd-delete-dialog"
+                initial={reducedMotion ? false : { opacity: 0, y: 18, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={reducedMotion ? undefined : { opacity: 0, y: 10, scale: 0.98 }}
+                transition={reducedMotion ? { duration: 0.01 } : { type: "spring", stiffness: 420, damping: 34, mass: 0.8 }}
+              >
+                <AccountDeleteDialog
+                  account={deleteTarget}
+                  onCancel={() => setDeleteTarget(null)}
+                  onDeleted={account => {
+                    setDeleteTarget(null);
+                    setMessage(account.label + " deleted.");
+                  }}
+                />
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
         </>}
       </motion.section>
     </div>}

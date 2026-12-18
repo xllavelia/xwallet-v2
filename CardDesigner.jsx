@@ -3,14 +3,9 @@ import { AccountArt, BASE_DESIGNS } from "./bankCardVisuals";
 import { Icon } from "./icons";
 
 const CUSTOM_PRICE = 50;
-const TABS = [["basic", "Basic"], ["battlepass", "Battle Pass"], ["cases", "Cases"], ["lavx", "LAVX"]];
-
-function eligibleCustom(item) {
-  return !item.adminOnly && ((item.source === "battlepass" && item.track === "free") || (item.source === "shop" && Number(item.price) <= CUSTOM_PRICE));
-}
+const BASE_TABS = [["basic", "Basic"], ["battlepass", "Battle Pass"], ["cases", "Cases"]];
 
 function sourceText(item) {
-  if (item.source === "shop") return item.price + " LAVX";
   if (item.source === "battlepass") return (item.track === "pass" ? "Premium" : "Free") + " · Lv " + item.level;
   if (item.source === "case") return "Case exclusive";
   return "Exclusive";
@@ -63,16 +58,13 @@ function DesignTile({ design, name, meta, selected, locked, disabled, onPick, ow
   );
 }
 
-function DesignSheet({ catalog, isAdmin, value, onPick, onBuy, onCustom, busy, busyId, owner, opened }) {
+function DesignSheet({ catalog, isAdmin, value, onPick, onCustom, busy, busyId, owner, opened }) {
   const [tab, setTab] = useState("basic");
   const [draft, setDraft] = useState(null);
   const [hint, setHint] = useState("");
-  const source = tab === "battlepass" ? "battlepass" : tab === "cases" ? "case" : "shop";
-  const items = catalog.filter(item => item.source === source || (tab === "lavx" && item.adminOnly));
-
-  function pick(item) {
-    // (функция pick оставлена как есть, если она была)
-  }
+  const tabs = isAdmin ? [...BASE_TABS, ["admin", "Exclusive"]] : BASE_TABS;
+  const source = tab === "battlepass" ? "battlepass" : tab === "cases" ? "case" : tab === "admin" ? "admin" : "";
+  const items = source ? catalog.filter(item => item.source === source && item.source !== "shop") : [];
 
   const currentIsBasic = !value?.designKey && !value?.custom;
   const activeKey = draft
@@ -104,7 +96,7 @@ function DesignSheet({ catalog, isAdmin, value, onPick, onBuy, onCustom, busy, b
   function selectCatalog(item) {
     setHint("");
     setDraft({ type: "catalog", designKey: item.id, item });
-    if (!item.owned && !(item.adminOnly && isAdmin) && item.source !== "shop") {
+    if (!item.owned && !(item.adminOnly && isAdmin)) {
       setHint(item.name + ": " + (item.source === "battlepass" ? "Reach level " + item.level + " on the " + (item.track === "pass" ? "premium" : "free") + " Battle Pass track." : "Unlock this design from a case."));
     }
   }
@@ -117,7 +109,6 @@ function DesignSheet({ catalog, isAdmin, value, onPick, onBuy, onCustom, busy, b
     }
     const item = draft.item;
     if (item.owned || (item.adminOnly && isAdmin)) onPick({ designKey: item.id });
-    else if (item.source === "shop") onBuy(item);
     else setHint(item.name + ": " + (item.source === "battlepass" ? "Reach level " + item.level + " on the " + (item.track === "pass" ? "premium" : "free") + " Battle Pass track." : "Unlock this design from a case."));
   }
 
@@ -125,17 +116,14 @@ function DesignSheet({ catalog, isAdmin, value, onPick, onBuy, onCustom, busy, b
   const canApply = Boolean(draft) && (
     draft.type === "basic" ||
     draftItem.owned ||
-    (draftItem.adminOnly && isAdmin) ||
-    draftItem.source === "shop"
+    (draftItem.adminOnly && isAdmin)
   );
 
   const applyLabel = busy
     ? (busyId ? "Unlocking…" : "Applying…")
     : !draft
       ? "Select a design"
-      : draftItem && !draftItem.owned && !(draftItem.adminOnly && isAdmin) && draftItem.source === "shop"
-        ? `Unlock · $${draftItem.price} LAVX`
-        : "Apply design";
+      : "Apply design";
 
   return (
     <div className="xcd-designer">
@@ -144,7 +132,7 @@ function DesignSheet({ catalog, isAdmin, value, onPick, onBuy, onCustom, busy, b
       </div>
 
       <div className="xcd-tabs" role="group" aria-label="Design categories">
-        {TABS.map(([key, label]) => (
+        {tabs.map(([key, label]) => (
           <button
             key={key}
             type="button"
@@ -159,14 +147,14 @@ function DesignSheet({ catalog, isAdmin, value, onPick, onBuy, onCustom, busy, b
       </div>
 
       <div className="xcd-design-scroll">
-        {tab === "lavx" && (
+        {tab === "basic" && (
           <button type="button" className="xcd-custom-entry" onClick={onCustom} disabled={busy}>
             <span className="xcd-custom-badge"><Icon name="palette" /></span>
             <span className="xcd-text">
               <b>Make it yours</b>
-              <small>Eligible finish or personal photo</small>
+              <small>Personal photo</small>
             </span>
-            <span className="xcd-custom-price">{isAdmin ? "Free" : "50 LAVX"}</span>
+            <span className="xcd-custom-price">{isAdmin ? "Free" : CUSTOM_PRICE + " LAVX"}</span>
           </button>
         )}
 
@@ -216,11 +204,8 @@ function DesignSheet({ catalog, isAdmin, value, onPick, onBuy, onCustom, busy, b
   );
 }
 
-function CustomSheet({ initial, catalog, isAdmin, lavxBalance, vouchers, onApply, busy, owner, opened }) {
-  const available = catalog.filter(eligibleCustom);
+function CustomSheet({ initial, isAdmin, lavxBalance, vouchers, onApply, busy, owner, opened }) {
   const start = initial?.custom;
-  const [mode, setMode] = useState(start?.photo ? "photo" : "design");
-  const [key, setKey] = useState(available.some(item => item.id === start?.designKey) ? start.designKey : "");
   const [photo, setPhoto] = useState(start?.photo || "");
   const [voucherId, setVoucherId] = useState(0);
   const [localError, setLocalError] = useState("");
@@ -230,7 +215,7 @@ function CustomSheet({ initial, catalog, isAdmin, lavxBalance, vouchers, onApply
   const voucher = validVouchers.find(v => v.id === voucherId);
   const discount = voucher?.voucherType === "custom_free" ? 100 : voucher?.voucherType === "custom_50" ? 50 : voucher ? 20 : 0;
   const price = isAdmin ? 0 : CUSTOM_PRICE * (100 - discount) / 100;
-  const custom = mode === "photo" ? { photo } : { designKey: key };
+  const custom = { photo };
 
   async function pickPhoto(event) {
     const file = event.target.files?.[0];
@@ -247,62 +232,26 @@ function CustomSheet({ initial, catalog, isAdmin, lavxBalance, vouchers, onApply
     }
   }
 
-  const selected = mode === "photo" ? Boolean(photo) : Boolean(key);
+  const selected = Boolean(photo);
 
   return (
     <div className="xcd-designer">
-      <div className="xcd-tabs xcd-tabs--two" role="group" aria-label="Customization type">
-        {[["design", "Choose design"], ["photo", "Your photo"]].map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            className={mode === id ? "is-active" : ""}
-            aria-pressed={mode === id}
+      <div className="xcd-photo-preview">
+        <AccountArt custom={photo ? { photo } : null} owner={owner} opened={opened} className="xcd-art" />
+        <label className="xcd-photo-pick">
+          <span className="xcd-ico"><Icon name="camera" /></span>
+          <span className="xcd-text">
+            {preparing ? "Preparing image…" : photo ? "Replace photo" : "Choose a photo"}
+            <small>JPG, PNG or WebP · Up to 5 MB</small>
+          </span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
             disabled={busy || preparing}
-            onClick={() => { setMode(id); setLocalError(""); }}
-          >
-            {label}
-          </button>
-        ))}
+            onChange={pickPhoto}
+          />
+        </label>
       </div>
-
-      {mode === "design" ? (
-        <>
-          <p className="xcd-lead">Free-track Battle Pass and designs up to 50 LAVX. Premium and case exclusives stay exclusive.</p>
-          <div className="xcd-design-grid">
-            {available.map(item => (
-              <DesignTile
-                key={item.id}
-                design={{ designKey: item.id }}
-                name={item.name}
-                meta="50 LAVX customization"
-                selected={key === item.id}
-                disabled={busy}
-                onPick={() => setKey(item.id)}
-                owner={owner}
-                opened={opened}
-              />
-            ))}
-          </div>
-        </>
-      ) : (
-        <div className="xcd-photo-preview">
-          <AccountArt custom={photo ? { photo } : null} owner={owner} opened={opened} className="xcd-art" />
-          <label className="xcd-photo-pick">
-            <span className="xcd-ico"><Icon name="camera" /></span>
-            <span className="xcd-text">
-              {preparing ? "Preparing image…" : photo ? "Replace photo" : "Choose a photo"}
-              <small>JPG, PNG or WebP · Up to 5 MB</small>
-            </span>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              disabled={busy || preparing}
-              onChange={pickPhoto}
-            />
-          </label>
-        </div>
-      )}
 
       {validVouchers.length > 0 && (
         <label className="xcd-field">
@@ -327,7 +276,7 @@ function CustomSheet({ initial, catalog, isAdmin, lavxBalance, vouchers, onApply
       <div className="xcd-price">
         <span>
           <small>Customization</small>
-          <b>{mode === "photo" ? "Personal photo" : "Card finish"}</b>
+          <b>Personal photo</b>
         </span>
         <strong>
           {price ? price + " LAVX" : "Free"}
@@ -355,4 +304,4 @@ function CustomSheet({ initial, catalog, isAdmin, lavxBalance, vouchers, onApply
   );
 }
 
-export { DesignSheet, CustomSheet, CUSTOM_PRICE, eligibleCustom };
+export { DesignSheet, CustomSheet, CUSTOM_PRICE };

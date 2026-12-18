@@ -1,0 +1,187 @@
+/* Карта в фокус-оверлее: вытягивание из «кармана» + наклон от гироскопа / мыши. */
+
+.hxr-focus-feature-clone {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.hxr-focus-feature-clone .hxr-feature-balance {
+  cursor: grab;
+}
+
+.hxr-focus-feature-clone:active,
+.hxr-focus-feature-clone:active .hxr-feature-balance {
+  cursor: grabbing;
+}
+
+.hxr-focus-card.is-lifted .hxr-focus-feature-clone,
+.hxr-focus-card.is-lifted .hxr-focus-feature-clone .hxr-feature-balance,
+.hxr-focus-card.is-returning .hxr-focus-feature-clone,
+.hxr-focus-card.is-returning .hxr-focus-feature-clone .hxr-feature-balance {
+  cursor: default;
+}
+
+.hxr-focus-pull {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  will-change: transform;
+}
+
+/* Карта в оверлее должна быть того же размера, что и на Home: во flex-строке
+   её 118%-ширина иначе ужимается до 100%, и карточка «прыгает» при открытии. */
+.hxr-focus-pull > .hxr-feature-card {
+  flex: 0 0 auto;
+}
+
+.hxr-focus-card.is-lifted .hxr-focus-pull,
+.hxr-focus-card.is-returning .hxr-focus-pull {
+  opacity: 0;
+}
+
+.hxr-focus-card.is-lifted .hxr-focus-feature-clone .hxr-feature-balance,
+.hxr-focus-card.is-lifted .hxr-focus-feature-clone .hxr-pocket-lip {
+  will-change: opacity, transform;
+}
+
+.hxr-focus-feature-clone .hxr-feature-balance {
+  transition: opacity 260ms ease, transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hxr-focus-card.is-returning .hxr-focus-feature-clone .hxr-feature-balance {
+  transition-delay: 120ms;
+}
+
+.hxr-focus-card.is-lifted .hxr-focus-feature-clone .hxr-feature-balance {
+  opacity: 0;
+  transform: translateY(-14px);
+  pointer-events: none;
+}
+
+/* Настоящая губа кармана прячется на всё время полёта карты: пока карта в слое,
+   губу (и её тень) рисует слой ровно в том же месте, иначе тень висела бы на пустом фоне. */
+.hxr-focus-card.is-lifted .hxr-focus-feature-clone .hxr-pocket-lip,
+.hxr-focus-card.is-returning .hxr-focus-feature-clone .hxr-pocket-lip {
+  visibility: hidden;
+  transition: none;
+}
+
+.hxr-focus-card.is-lifted .hxr-focus-drawer {
+  pointer-events: none;
+}
+
+.hxr-focus-backdrop--lifted {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Слой с «вытянутой» картой — над оверлеем, но внутри того же портала. */
+.xfc-lift-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.xfc-lift-layer.is-returning {
+  cursor: default;
+  pointer-events: none;
+}
+
+.xfc-lift-mask {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Губа кармана внутри слоя возврата: появляется, когда карта уже входит в карман. */
+.xfc-return-lip {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.xfc-return-lip .hxr-pocket-lip {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.xfc-lift-card {
+  position: absolute;
+  transform-origin: 50% 50%;
+  perspective: 1100px;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.xfc-tilt {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 10% / 6.25%;
+  background: #1c1c1c;
+  box-shadow: 0 30px 64px rgba(0, 0, 0, 0.52), 0 10px 24px rgba(0, 0, 0, 0.34);
+  transition: box-shadow 340ms ease;
+  will-change: transform;
+}
+
+.xfc-lift-layer.is-returning .xfc-tilt {
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0), 0 0 0 rgba(0, 0, 0, 0);
+}
+
+.xfc-art {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 160%;
+  height: 62.5%;
+  display: block;
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.xfc-glare {
+  position: absolute;
+  left: -25%;
+  top: -25%;
+  width: 150%;
+  height: 150%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.1) 30%, rgba(255, 255, 255, 0) 62%);
+  mix-blend-mode: soft-light;
+  opacity: 0.9;
+  transition: opacity 260ms ease;
+  will-change: transform;
+}
+
+.xfc-lift-layer.is-returning .xfc-glare {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hxr-focus-feature-clone .hxr-feature-balance,
+  .hxr-focus-feature-clone .hxr-pocket-lip,
+  .xfc-tilt,
+  .xfc-glare {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+html.xw-reduce-motion .hxr-focus-feature-clone .hxr-feature-balance,
+html.xw-reduce-motion .hxr-focus-feature-clone .hxr-pocket-lip,
+html.xw-reduce-motion .xfc-tilt,
+html.xw-reduce-motion .xfc-glare {
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+}

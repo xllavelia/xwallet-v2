@@ -1235,9 +1235,9 @@ button, input, select, textarea { font-family: inherit; }
 .xcd-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(8, 8, 10, 0.62);
-  -webkit-backdrop-filter: blur(22px) saturate(1.15);
-  backdrop-filter: blur(22px) saturate(1.15);
+  background: rgba(8, 8, 10, 0.78);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 .xcd-overlay, .xcd-overlay *, .xcd-overlay *::before, .xcd-overlay *::after { box-sizing: border-box; }
 .xcd-shell {
@@ -1252,6 +1252,8 @@ button, input, select, textarea { font-family: inherit; }
   border-radius: 28px;
   background: #1c1c1c;
   box-shadow: 0 32px 72px rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+
   color: #f0f1f3;
   font-family: "Unbounded", sans-serif;
   font-size: 11px;
@@ -1279,7 +1281,6 @@ button, input, select, textarea { font-family: inherit; }
   margin: 0;
   border-radius: 14px;
   overflow: hidden;
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.52);
 }
 .xcd-create-preview .xcd-art {
   display: block;
@@ -1487,7 +1488,7 @@ button, input, select, textarea { font-family: inherit; }
 .xcd-amount { position: relative; display: flex; align-items: center; }
 .xcd-amount > span { position: absolute; left: 16px; font-size: 15px; color: rgba(240, 241, 243, .4); pointer-events: none; }
 .xcd-amount input { padding-left: 36px; font-size: 15px; }
-.xcd-primary { width: 100%; min-height: 50px; padding: 14px 18px; border: 0; border-radius: 18px; background: var(--xlavelia); color: #101010; font: inherit; font-size: 11.5px; font-weight: 650; letter-spacing: -.01em; cursor: pointer; box-shadow: 0 10px 26px color-mix(in srgb, var(--xlavelia) 24%, transparent); }
+.xcd-primary { width: 100%; min-height: 50px; padding: 14px 18px; border: 0; border-radius: 18px; background: var(--xlavelia); color: #101010; font: inherit; font-size: 11.5px; font-weight: 650; letter-spacing: -.01em; cursor: pointer; }
 .xcd-note, .xcd-lead { margin: 0; font-size: 9px; line-height: 1.7; color: rgba(240, 241, 243, .48); overflow-wrap: anywhere; }
 .xcd-hint { padding: 10px 12px; border-radius: 14px; background: #252525; color: rgba(240, 241, 243, 0.78); margin-bottom: 10px; }
 .xcd-note--center { text-align: center; font-size: 8px; }
@@ -1502,11 +1503,10 @@ button, input, select, textarea { font-family: inherit; }
   margin: 0 auto;
   border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
   flex: 0 0 auto;
 }
 .xcd-design-preview .xcd-art { display: block; width: 100%; height: auto; }
-.xcd-tabs { flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 16px; background: #1c1c1c; }
+.xcd-tabs { flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 16px; background: #303030; }
 .xcd-tabs button { min-width: 0; min-height: 34px; padding: 5px 4px; border: 0; border-radius: 12px; background: transparent; color: rgba(240, 241, 243, .52); font: inherit; font-size: clamp(7.5px, 2vw, 9px); font-weight: 500; line-height: 1.3; cursor: pointer; transition: background-color 160ms ease, color 160ms ease; }
 .xcd-tabs button.is-active { background: var(--xlavelia); color: #101010; font-weight: 650; }
 .xcd-tabs--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1573,7 +1573,7 @@ button, input, select, textarea { font-family: inherit; }
 .xcd-shell button:focus-visible, .xcd-shell select:focus-visible { outline: 1px solid var(--xlavelia); outline-offset: 3px; }
 .hxr-feature-card .hxr-account-art { filter: none; transition: transform 380ms cubic-bezier(.22, 1.25, .36, 1); }
 @media (hover: hover) and (pointer: fine) {
-  .xcd-shell :is(.xcd-wide-action, .xcd-custom-entry, .xcd-account-list button, .xcd-icon-btn):hover:not(:disabled) { background: #242424; }
+  .xcd-shell :is(.xcd-wide-action, .xcd-account-list button, .xcd-icon-btn):hover:not(:disabled) { background: #242424; }
   .xcd-quick-btn:hover:not(:disabled) .xcd-quick-ico { background: #242424; }
   .xcd-tile:not(.is-selected):hover .xcd-tile-art::after { border-color: #666; }
   .xcd-primary:hover:not(:disabled), .xcd-quick-btn.is-accent:hover:not(:disabled) .xcd-quick-ico { background: color-mix(in srgb, var(--xlavelia) 94%, #fff); }

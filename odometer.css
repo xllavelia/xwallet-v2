@@ -1,0 +1,91 @@
+.x-odo {
+  display: flex;
+  align-items: flex-end;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.x-odo-visual {
+  display: flex;
+  align-items: flex-end;
+  max-width: 100%;
+  height: var(--odo-cell, 1.2em);
+  line-height: var(--odo-cell, 1.2em);
+}
+
+/* Компенсируем letter-spacing, который в обычном тексте живёт между символами. */
+.x-odo-visual > * + * {
+  margin-left: -0.028em;
+}
+
+/* Цифры к цифре — плотнее, как в обычной наборной строке. */
+.x-odo-visual > .x-odo-digit + .x-odo-digit {
+  margin-left: -0.09em;
+}
+
+.x-odo-char {
+  display: block;
+  flex: 0 0 auto;
+  height: var(--odo-cell, 1.2em);
+  line-height: var(--odo-cell, 1.2em);
+  white-space: pre;
+}
+
+.x-odo-digit {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  width: 1ch;
+  height: var(--odo-cell, 1.2em);
+  overflow: hidden;
+}
+
+.x-odo-strip {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  will-change: transform;
+}
+
+.x-odo-strip > span {
+  display: block;
+  flex: 0 0 auto;
+  height: var(--odo-cell, 1.2em);
+  line-height: var(--odo-cell, 1.2em);
+  text-align: center;
+}
+
+.x-odo-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.x-odo.hxr-account-value {
+  --odo-cell: 1.2em;
+}
+
+.x-odo.hxr-feature-value {
+  --odo-cell: 1.15em;
+}
+
+.xcd3-balance .x-odo {
+  --odo-cell: 1.04em;
+}
+
+.xcd-balance .x-odo {
+  justify-content: center;
+  --odo-cell: 1.15em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .x-odo-strip {
+    will-change: auto;
+  }
+}

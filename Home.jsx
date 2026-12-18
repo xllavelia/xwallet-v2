@@ -18,7 +18,7 @@ import { RewardsPickerModal, MiniGamesModal } from "./HomePickers";
 import { Icon } from "./icons";
 
 // git add .
-// git commit -m "recap history stat and trade module"
+// git commit -m "add visual changes and new desidn card"
 // git push -u origin main 
 // роад сделать
 // вдруг понадобится -  http://localhost:5173/ id 000000 pass 123123 (test accaunt)

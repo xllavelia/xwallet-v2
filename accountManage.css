@@ -1,0 +1,162 @@
+/* Удаление дополнительного счёта: общий диалог для списка счетов и порядка на главной. */
+.xa-delete {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 22px 18px 18px;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: #1c1c1c;
+  color: #f0f1f3;
+  font-family: "Unbounded", sans-serif;
+  text-align: center;
+}
+
+.xa-delete-ico {
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: #271d1c;
+  color: #e5a296;
+}
+
+.xa-delete-ico svg { width: 22px; height: 22px; }
+
+.xa-delete h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.xa-delete-desc {
+  margin: 0;
+  max-width: 300px;
+  font-size: 9px;
+  line-height: 1.75;
+  color: rgba(240, 241, 243, 0.48);
+}
+
+.xa-delete-warn {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #271d1c;
+  font-size: 8.5px;
+  line-height: 1.55;
+  color: #e5a296;
+}
+
+.xa-delete-error {
+  margin: 0;
+  font-size: 8.5px;
+  line-height: 1.55;
+  color: #efa89b;
+}
+
+.xa-delete-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.xa-delete-actions button {
+  min-height: 44px;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, opacity 160ms ease;
+}
+
+.xa-delete-keep {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: transparent;
+  color: rgba(240, 241, 243, 0.75);
+}
+
+.xa-delete-confirm {
+  border: 0;
+  background: #271d1c;
+  color: #e5a296;
+}
+
+.xa-delete-actions button:disabled { opacity: 0.42; cursor: default; }
+.xa-delete-actions button:active:not(:disabled) { transform: scale(0.985); }
+.xa-delete-actions button:focus-visible { outline: 2px solid var(--xlavelia, #f0dfad); outline-offset: 2px; }
+
+/* Список счетов в карточке кошелька: строка = открыть счёт + удалить. */
+.xcd-account-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.xcd-account-list .xcd-account-open {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.xcd-account-list .xcd-account-del {
+  flex: 0 0 44px;
+  width: 44px;
+  min-height: 54px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: #1c1c1c;
+  color: rgba(229, 162, 150, 0.78);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.xcd-account-list .xcd-account-del svg { width: 16px; height: 16px; }
+.xcd-account-list .xcd-account-del:active:not(:disabled) { background: #271d1c; color: #e5a296; }
+.xcd-account-list .xcd-account-del:disabled { opacity: 0.4; cursor: default; }
+
+/* Подтверждение удаления поверх карточки кошелька. */
+.xcd-delete-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+  border-radius: inherit;
+  background: rgba(8, 8, 10, 0.58);
+  backdrop-filter: blur(10px) saturate(1.1);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+}
+
+.xcd-delete-dialog { width: 100%; max-width: 320px; display: flex; }
+.xcd-delete-layer .xa-delete { max-width: 320px; }
+
+/* Порядок счетов на главной: кнопка удаления рядом со стрелками. */
+.hxr-display-order-btns .hxr-display-order-del {
+  color: #e5a296;
+  background: #241c1b;
+  border-color: rgba(229, 162, 150, 0.16);
+}
+
+.hxr-display-order-btns .hxr-display-order-del svg { width: 15px; height: 15px; }
+.hxr-display-order-btns .hxr-display-order-del:active { background: #2d201e; }
+
+.hxr-display-confirm { display: flex; flex-direction: column; gap: 10px; }
+.hxr-display-confirm .xa-delete { border-radius: 22px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .xa-delete-actions button { transition: none; }
+}

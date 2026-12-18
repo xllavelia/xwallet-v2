@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AccountArt } from "./bankCardVisuals";
+import { OdometerValue } from "./OdometerValue";
 import { useAuthStatus } from "./AuthStatusContext";
 
 function PocketLip({ bg = "var(--hxr-bg, #101010)" }) {
@@ -18,15 +19,16 @@ function PocketLip({ bg = "var(--hxr-bg, #101010)" }) {
         </filter>
         <linearGradient id={`${uid}-occ-grad`} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="rgba(0,0,0,0)" />
-          <stop offset="14%" stopColor="rgba(0,0,0,0.3)" />
-          <stop offset="50%" stopColor="rgba(0,0,0,0.68)" />
+          {/* <stop offset="14%" stopColor="rgba(0,0,0,0.3)" /> */}
+          {/* <stop offset="50%" stopColor="rgba(0,0,0,0.68)" /> */}
+          {/* так надо. */}
           <stop offset="86%" stopColor="rgba(0,0,0,0.3)" />
           <stop offset="100%" stopColor="rgba(0,0,0,0)" />
         </linearGradient>
         <linearGradient id={`${uid}-rim`} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="rgba(255,255,255,0)" />
           <stop offset="16%" stopColor="rgba(255,255,255,0.02)" />
-          <stop offset="50%" stopColor="rgba(255,255,255,0.065)" />
+          <stop offset="50%" stopColor="rgba(255,255,255,0.025)" />
           <stop offset="84%" stopColor="rgba(255,255,255,0.02)" />
           <stop offset="100%" stopColor="rgba(255,255,255,0)" />
         </linearGradient>
@@ -259,19 +261,9 @@ function HomeAccountPager({ accounts, mode, initialAccount, onSelectAccount, bal
 
   function exactRect(element) {
     if (!element) return null;
-    if (mode === "single") {
-      const page = element.closest(".hxr-single-page");
-      if (page) {
-        const pageRect = page.getBoundingClientRect();
-        const cs = getComputedStyle(page);
-        const left = pageRect.left + (parseFloat(cs.paddingLeft) || 0);
-        const top = pageRect.top + (parseFloat(cs.paddingTop) || 0);
-        const width = element.offsetWidth;
-        const height = element.offsetHeight;
-        return { left, top, width, height, right: left + width, bottom: top + height };
-      }
-    }
     const raw = element.getBoundingClientRect();
+    // Во время удержания элемент сжат (scale 0.972 / 0.94), поэтому берём
+    // его реальные layout-размеры относительно центра, чтобы оверлей не съезжал вниз.
     const width = element.offsetWidth || raw.width;
     const height = element.offsetHeight || raw.height;
     const left = raw.left + raw.width / 2 - width / 2;
@@ -374,7 +366,7 @@ function HomeAccountPager({ accounts, mode, initialAccount, onSelectAccount, bal
                 <button type="button" className="hxr-feature-balance" onClick={event => openAccount(account, event.currentTarget.closest(".hxr-feature"))} aria-label={"Open " + account.label}>
                   <span className="hxr-feature-balance-inner">
                     {account.badge && <span className="hxr-feature-badge">{account.badge}</span>}
-                    <span className="hxr-feature-value">{account.value}</span><span className="hxr-feature-label">{account.label} · {account.sub}</span>
+                    <OdometerValue className="hxr-feature-value" value={account.value} reducedMotion={reducedMotion} /><span className="hxr-feature-label">{account.label} · {account.sub}</span>
                   </span>
                 </button>
                 <button type="button" className="hxr-feature-card" onClick={event => openAccount(account, event.currentTarget.closest(".hxr-feature"))} aria-label={account.label + " card information"}><AccountArt designId={account.designId} designKey={account.designKey} custom={account.custom} opened={account.openedAt || opened || account.opened} owner={owner} /></button>
@@ -393,7 +385,7 @@ function HomeAccountPager({ accounts, mode, initialAccount, onSelectAccount, bal
                 onClick={event => openAccount(account, event.currentTarget)}
               >
                 <span className="hxr-account-top"><AccountArt designId={account.designId} designKey={account.designKey} custom={account.custom} opened={account.openedAt || opened || account.opened} owner={owner} compact />{account.badge && <span className="hxr-account-badge">{account.badge}</span>}</span>
-                <span className="hxr-account-value">{account.value}</span><span className="hxr-account-label">{account.label}</span>
+                <OdometerValue className="hxr-account-value" value={account.value} reducedMotion={reducedMotion} /><span className="hxr-account-label">{account.label}</span>
               </button>
             ))}
           </div>

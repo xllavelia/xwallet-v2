@@ -96,7 +96,7 @@ async function animateAccountView(home, key, change, reducedMotion) {
   const edge = from.edge ?? to.edge;
   if (edge != null) {
     const slotEdge = edge - 18;
-    layer.style.maskImage = `linear-gradient(to bottom,#000 ${slotEdge - 1}px,rgba(0,0,0,calc(1 - var(--xac-mask-strength))) ${slotEdge}px)`;
+    layer.style.maskImage = `linear-gradient(to bottom,#000 ${slotEdge}px,rgba(0,0,0,calc(1 - var(--xac-mask-strength))) ${slotEdge + 1}px)`;
     animations.push(layer.animate([
       { "--xac-mask-strength": from.angle ? "1" : "0" },
       { "--xac-mask-strength": "0" },
@@ -152,15 +152,7 @@ async function animateAccountView(home, key, change, reducedMotion) {
     { transform: "translate3d(-100vw,0,0)" },
     { transform: "translate3d(0,0,0)" },
   ], options));
-  const arrivingLip = destinationSection.querySelector(".hxr-pocket-lip");
-  if (arrivingLip) {
-    animations.push(arrivingLip.animate([
-      { opacity: 0 },
-      { opacity: 0, offset: 0.45 },
-      { opacity: 1, offset: 0.88 },
-      { opacity: 1 },
-    ], { duration: options.duration, easing: EASE, fill: "both" }));
-  }
+
   const arrivingBalance = to.angle ? destination.querySelector(".hxr-feature-balance-inner") : null;
   if (arrivingBalance) {
     animations.push(arrivingBalance.animate([
