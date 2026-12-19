@@ -12,6 +12,7 @@ var REWARDS_ROUTES = {
 
 };
 var GAMES_ROUTES = {
+  blackjack: "/blackjack",
   empire: "/empire",
   pixel: "/pixel",
   rocket: "/rocket",
@@ -229,7 +230,7 @@ export function MiniGamesModal(props) {
 
   function showPage(page) {
     const viewport = viewportRef.current;
-    const next = Math.max(0, Math.min(1, page));
+    const next = Math.max(0, Math.min(2, page));
     viewport.scrollTo({
       left: next * viewport.clientWidth,
       behavior: reducedMotion ? "instant" : "smooth"
@@ -248,7 +249,7 @@ export function MiniGamesModal(props) {
   return (
     <PickerShell
       title="Mini Games"
-      subtitle="Seven ways to grow the balance"
+      subtitle="Nine ways to play and grow your balance"
       onClose={props.onClose}
       games
     >
@@ -266,15 +267,15 @@ export function MiniGamesModal(props) {
             id={`${carouselId}-0`}
             role="group"
             aria-roledescription="slide"
-            aria-label="1 of 2"
+            aria-label="1 of 3"
             aria-hidden={activePage !== 0}
             inert={activePage !== 0}
           >
             <div className="hmp-grid hmp-games-grid" ref={firstSlideRef}>
+              <Tile tone="cyan" icon={<Icon name="blackjack" size={20} />} name="Black Jack" desc="Beat the dealer · 3:2" onGo={() => go(GAMES_ROUTES.blackjack)} />
               <Tile tone="violet" icon={<Icon name="pixel" size={20} />} name="Pixel" desc="Tap & collect" onGo={() => go(GAMES_ROUTES.pixel)} />
               <Tile tone="orange" icon={<Icon name="rocket" size={20} />} name="Rocket" desc="Fly & multiply" onGo={() => go(GAMES_ROUTES.rocket)} />
               <Tile tone="blue" icon={<Icon name="flip" size={20} />} name="Flip" desc="Coin decision" onGo={() => go(GAMES_ROUTES.flip)} />
-              <Tile tone="pink" icon={<Icon name="ticket" size={20} />} name="Ticket" desc="Draw & win" onGo={() => go(GAMES_ROUTES.ticket)} />
             </div>
           </div>
           <div
@@ -282,28 +283,40 @@ export function MiniGamesModal(props) {
             id={`${carouselId}-1`}
             role="group"
             aria-roledescription="slide"
-            aria-label="2 of 2"
+            aria-label="2 of 3"
             aria-hidden={activePage !== 1}
             inert={activePage !== 1}
           >
             <div className="hmp-grid hmp-games-grid">
+              <Tile tone="pink" icon={<Icon name="ticket" size={20} />} name="Ticket" desc="Draw & win" onGo={() => go(GAMES_ROUTES.ticket)} />
               <Tile tone="pink" icon={<Icon name="empire" size={22} />} name="Empire" desc="Build empire" onGo={() => go(GAMES_ROUTES.empire)} />
               <Tile tone="cyan" icon={<Icon name="slots" size={20} />} name="Slots" desc="Risk and money" onGo={() => go(GAMES_ROUTES.slots)} />
               <Tile tone="cyan" icon={<Icon name="trade" size={20} />} name="Trade" desc="Charts & orders" onGo={() => go(GAMES_ROUTES.trade)} />
+            </div>
+          </div>
+          <div
+            className="hmp-games-slide"
+            id={`${carouselId}-2`}
+            role="group"
+            aria-roledescription="slide"
+            aria-label="3 of 3"
+            aria-hidden={activePage !== 2}
+            inert={activePage !== 2}
+          >
+            <div className="hmp-grid hmp-games-grid">
               <Tile tone="cyan" icon={<Icon name="mine" size={20} />} name="Mine" desc="Server and power" onGo={() => go(GAMES_ROUTES.mine)} />
-            
             </div>
           </div>
         </div>
         <div className="hmp-games-controls" ref={controlsRef}>
         
           <div className="hmp-games-dots">
-            {[0, 1].map((page) => (
-              <button key={page} type="button" className="hmp-games-dot" data-page={page} aria-label={`Show games page ${page + 1} of 2`} aria-controls={`${carouselId}-${page}`} aria-current={activePage === page ? "true" : undefined} onClick={() => showPage(page)} />
+            {[0, 1, 2].map((page) => (
+              <button key={page} type="button" className="hmp-games-dot" data-page={page} aria-label={`Show games page ${page + 1} of 3`} aria-controls={`${carouselId}-${page}`} aria-current={activePage === page ? "true" : undefined} onClick={() => showPage(page)} />
             ))}
           </div>
         
-          <span className="hmp-games-status" role="status" aria-live="polite" aria-atomic="true">Page {activePage + 1} of 2</span>
+          <span className="hmp-games-status" role="status" aria-live="polite" aria-atomic="true">Page {activePage + 1} of 3</span>
         </div>
       </div>
     </PickerShell>

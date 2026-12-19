@@ -407,6 +407,13 @@ const ICONS = {
       <path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20" />
     </>
   ),
+  blackjack: (
+    <>
+      <rect x="4" y="4.5" width="11" height="15" rx="2.2" />
+      <path d="M15 7.5h2.5a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2" />
+      <path d="M9.5 9.5 11.5 12l-2 2.5L7.5 12Z" />
+    </>
+  ),
 };
 
 export function Icon({ name, size, strokeWidth = 1.8, className, ...props }) {

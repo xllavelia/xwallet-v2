@@ -10,7 +10,7 @@ const ENDPOINTS = {
 };
 const SOURCES = {
   all: "All", trades: "Trades", transfers: "Transfers", crypto: "Crypto", nft: "NFT",
-  markets: "Markets", tickets: "Tickets", games: "Games", daily: "Daily",
+  markets: "Markets", tickets: "Tickets", games: "Games", blackjack: "Black Jack", daily: "Daily",
   battlepass: "Battle Pass", cases: "Cases", quests: "Quests",
   savings: "Savings", cashback: "Cashback", promo: "Vouchers", mining: "Mining"
 };

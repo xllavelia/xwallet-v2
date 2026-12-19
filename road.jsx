@@ -67,6 +67,7 @@ const Mining = lazy(() => import("./Mining"));
 const MiningShop = lazy(() => import("./MiningShop"));
 const Empire = lazy(() => import("./Empire"));
 const Slots = lazy(() => import("./Slots"));
+const Blackjack = lazy(() => import("./Blackjack"));
 const Quests = lazy(() => import("./Quests"));
 const Nft = lazy(() => import("./Nft"));
 const NftInventory = lazy(() => import("./NftInventory"));
@@ -130,6 +131,7 @@ const islandRoutes = [
   { path: "miningshop", element: routeElement(MiningShop) },
   { path: "empire", element: routeElement(Empire) },
   { path: "slots", element: routeElement(Slots) },
+  { path: "blackjack", element: routeElement(Blackjack) },
   { path: "quests", element: routeElement(Quests) },
   { path: "nft", element: routeElement(Nft) },
   { path: "nft/inventory", element: routeElement(NftInventory) },
