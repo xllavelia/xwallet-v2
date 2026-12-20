@@ -9,6 +9,7 @@ var MODULES = [
   { name: "Empire", desc: "Build your financial empire", path: "/empire" },
   { name: "Slots", desc: "Three reels, one pull", path: "/slots" },
   { name: "Blackjack", desc: "Classic 21 vs dealer · 3:2 payout", path: "/blackjack" },
+  { name: "Poker", desc: "Texas Hold'em vs bots & friends", path: "/poker" },
   { name: "Rocket", desc: "Crash-style multiplier game", path: "/rocket" },
   { name: "Pixel", desc: "Minefield multiplier game", path: "/pixel" },
   { name: "Flip", desc: "Red or black · 1.90x payout", path: "/flip" },

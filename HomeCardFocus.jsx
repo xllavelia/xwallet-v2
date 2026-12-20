@@ -104,7 +104,10 @@ async function animateAccountView(home, key, change, reducedMotion) {
     if (to.angle) animations.push(layer.animate([
       { "--xac-mask-strength": "0" },
       { "--xac-mask-strength": "1" },
-    ], { delay: options.duration * .65, duration: options.duration * .35, easing: EASE, fill: "forwards" }));
+      // Ревил заканчиваем с большим запасом до конца анимации: маска перерисовывается
+      // на главном потоке с лагом, и если она доходит до единицы лишь к cleanup —
+      // тень липа «вспыхивает» в самом конце.
+    ], { delay: options.duration * .6, duration: options.duration * .16, easing: EASE, fill: "forwards" }));
   }
   animations.push(departure.animate([
     { transform: "translate3d(0,0,0)" },
@@ -152,6 +155,18 @@ async function animateAccountView(home, key, change, reducedMotion) {
     { transform: "translate3d(-100vw,0,0)" },
     { transform: "translate3d(0,0,0)" },
   ], options));
+
+  // Лип одновременно с секцией появляется на месте (секция не уезжает при to.angle),
+  // поэтому гасим его до прилёта карточки, иначе оно перекрывает кнопки действий.
+  const arrivingLip = destinationSection.querySelector(".hxr-pocket-lip");
+  if (arrivingLip) {
+    animations.push(arrivingLip.animate([
+      { opacity: 0 },
+      { opacity: 0, offset: 0.45 },
+      { opacity: 1, offset: 0.88 },
+      { opacity: 1 },
+    ], { duration: options.duration, easing: EASE, fill: "both" }));
+  }
 
   const arrivingBalance = to.angle ? destination.querySelector(".hxr-feature-balance-inner") : null;
   if (arrivingBalance) {

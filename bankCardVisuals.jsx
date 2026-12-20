@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { memo, useId } from "react";
 
 const FONT = "'Unbounded', sans-serif";
 const INK_DARK = "#171717";
@@ -350,7 +350,10 @@ function AdminCard({ design, uid, owner, opened }) {
   </g>;
 }
 
-function AccountArt({ designId = 0, designKey = "", custom = null, opened = "", owner = "xavero member", className = "hxr-account-art", preserveAspectRatio }) {
+// memo: SVG-карта тяжёлая (градиенты, свечения, текст), а пропсы у неё почти всегда
+// примитивы/стабильные ссылки — без этого каждая перерисовка родителя (приход баланса
+// и т.п.) заново строила бы все экземпляры арта на слабых телефонах.
+const AccountArt = memo(function AccountArt({ designId = 0, designKey = "", custom = null, opened = "", owner = "xavero member", className = "hxr-account-art", preserveAspectRatio }) {
   const uid = useId().replaceAll(":", "");
   const key = custom?.designKey || designKey;
   const photo = typeof custom?.photo === "string" && custom.photo.startsWith("data:image/jpeg;base64,") ? custom.photo : "";
@@ -407,6 +410,6 @@ function AccountArt({ designId = 0, designKey = "", custom = null, opened = "", 
       />
     </g>
   </svg>;
-}
+});
 
 export { AccountArt, BASE_DESIGNS, CATALOG_DESIGNS, CARD_COLORS, cardPalette, openedLabel };

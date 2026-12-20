@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { AnimatePresence } from "framer-motion";
 import { useAuthStatus } from "./AuthStatusContext";
@@ -18,9 +18,9 @@ import { RewardsPickerModal, MiniGamesModal } from "./HomePickers";
 import { Icon } from "./icons";
 
 // git add .
-// git commit -m "create Black Jack!"
+// git commit -m "create Poker!"
 // git push -u origin main 
-// роад сделать
+
 // вдруг понадобится -  http://localhost:5173/ id 000000 pass 123123 (test accaunt)
 
 // git commit -m "fix"
@@ -130,12 +130,31 @@ function Home() {
     { kind: viewMode === "grid" ? "expand" : "grid", label: "View", onClick: toggleView },
   ];
 
-  return (
-    <main ref={homeRef} className={"hv2-page hxr-home hxr-home--" + viewMode} inert={accountOpen} aria-hidden={accountOpen || undefined}>
+  // Пока открыт оверлей карты, Home inert и виден лишь сквозь blur фона: приход данных
+  // (балансы, профиль, сводка) не должен перестраивать весь дом и гонять layout — на
+  // слабых телефонах это даёт длинные кадры. Снимок данных делаем один раз в момент
+  // открытия оверлея и отдаём его, пока оверлей не закроется (тогда deps изменятся
+  // и вернётся свежее).
+  const frozen = useRef(null);
+  if (accountOpen && !frozen.current) {
+    frozen.current = { accounts, canOpen, player, account, summary, mainCard };
+  } else if (!accountOpen && frozen.current) {
+    frozen.current = null;
+  }
+  const keep = frozen.current;
+  const data = {
+    accounts: keep?.accounts || accounts,
+    canOpen: keep && "accounts" in keep ? keep.canOpen : canOpen,
+    player: keep?.player || player,
+    account: keep?.account || account,
+    summary: keep?.summary || summary,
+    mainCard: keep?.mainCard || mainCard,
+  };
+  const content = useMemo(() => ( <>
      <div className="hv2-hero">
         <header className="hxr-header">
           <button type="button" className="hxr-avatar" onClick={() => navigate("/profile")} aria-label="My profile">
-            <ProfileAvatar profile={player?.profile || account} />
+            <ProfileAvatar profile={data.player?.profile || data.account} />
             {/* <span className="hxr-avatar-mark">x</span> */}
           </button>
           <button type="button" className="hxr-search" onClick={() => navigate("/services")}>
@@ -148,19 +167,19 @@ function Home() {
 
         <HomeAccountPager
           key={viewMode}
-          accounts={accounts}
+          accounts={data.accounts}
           mode={viewMode}
           initialAccount={selectedAccount}
           onSelectAccount={selectAccount}
           balanceHidden={balanceHidden}
           onToggleHidden={() => setBalanceHidden(hidden => !hidden)}
-          canOpen={canOpen}
+          canOpen={data.canOpen}
           onOpenAccount={openNewAccount}
           onOpenDetail={openAccountDetail}
           onFocusAccount={(targetAccount, targetMode, rect) => setFocusedAccount({ account: targetAccount, mode: targetMode, rect })}
           leaving={accountOpen}
-          owner={player?.profile?.username || account?.username || "xavero member"}
-          opened={account?.createdAt || player?.profile?.createdAt}
+          owner={data.player?.profile?.username || data.account?.username || "xavero member"}
+          opened={data.account?.createdAt || data.player?.profile?.createdAt}
         />
 
         <div className="hxr-actions">
@@ -177,7 +196,7 @@ function Home() {
           <button type="button" className="hxr-activity" onClick={() => navigate("/history")}>
             <span className="hxr-feed-copy">
               <span className="hxr-feed-title">Transaction</span>
-              <span className="hxr-feed-caption">Spent in {month} {summary ? hide(accountUsd(summary.totalExpense)) : "…"}</span>
+              <span className="hxr-feed-caption">Spent in {month} {data.summary ? hide(accountUsd(data.summary.totalExpense)) : "…"}</span>
             </span>
             <ActivityArt />
           </button>
@@ -199,11 +218,11 @@ function Home() {
           <HomeAccountFocusOverlay
             key="account-focus"
             focus={focusedAccount}
-            accounts={accounts}
-            owner={player?.profile?.username || account?.username || "xavero member"}
-            opened={account?.createdAt || player?.profile?.createdAt}
-            canOpen={canOpen}
-            mainCard={mainCard}
+            accounts={data.accounts}
+            owner={data.player?.profile?.username || data.account?.username || "xavero member"}
+            opened={data.account?.createdAt || data.player?.profile?.createdAt}
+            canOpen={data.canOpen}
+            mainCard={data.mainCard}
             reducedMotion={reducedMotion}
             onClose={() => setFocusedAccount(null)}
             onOpenDisplay={() => { setFocusedAccount(null); setDisplayOpen(true); }}
@@ -212,13 +231,23 @@ function Home() {
         {displayOpen && (
           <HomeDisplayOverlay
             key="home-display"
-            accounts={accounts}
+            accounts={data.accounts}
             reducedMotion={reducedMotion}
             onClose={() => setDisplayOpen(false)}
           />
         )}
       </AnimatePresence>
-    
+  </> ), [
+    accountOpen, viewMode, balanceHidden, selectedAccount, actionIds, picker, focusedAccount, displayOpen,
+    month, reducedMotion,
+    // Данные заморожены, пока оверлей открыт (см. комментарий выше): их ссылки стабильны,
+    // поэтому useMemo не пересчитывается на приход данных. Длина массива константна.
+    data.accounts, data.canOpen, data.player, data.account, data.summary, data.mainCard,
+  ]);
+
+  return (
+    <main ref={homeRef} className={"hv2-page hxr-home hxr-home--" + viewMode} inert={accountOpen} aria-hidden={accountOpen || undefined}>
+      {content}
     </main>
   );
 }

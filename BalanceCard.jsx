@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -96,9 +96,17 @@ function BalanceCard() {
   const selected = accounts.find(item => item.key === selectedKey);
   const bankAccount = selected?.key.startsWith("account-");
   const owner = profile.data?.profile?.username || authAccount?.username || "xavero member";
-  const opened = creating ? new Date().toISOString() : selected?.openedAt || authAccount?.createdAt || profile.data?.profile?.createdAt || selected?.opened;
+  // Для экрана создания дату фиксируем один раз при монтировании: раньше она бралась из
+  // new Date() на каждом рендере, из-за чего AccountArt (теперь memo) не мог пропустить
+  // перерисовку при приходе данных.
+  const createdOpenedRef = useRef(null);
+  if (creating && !createdOpenedRef.current) createdOpenedRef.current = new Date().toISOString();
+  const opened = creating ? createdOpenedRef.current : selected?.openedAt || authAccount?.createdAt || profile.data?.profile?.createdAt || selected?.opened;
   const isAdmin = Boolean(profile.data?.profile?.isAdmin);
-  const catalog = (profile.data?.catalog || []).filter(item => item.kind === "card" && (!item.adminOnly || isAdmin));
+  const catalog = useMemo(
+    () => (profile.data?.catalog || []).filter(item => item.kind === "card" && (!item.adminOnly || isAdmin)),
+    [profile.data, isAdmin]
+  );
   const lavxBalance = Number(profile.data?.lavxBalance || 0);
   const [screen, setScreen] = useState(initialScreen);
   const [direction, setDirection] = useState(1);

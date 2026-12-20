@@ -12,6 +12,7 @@ var REWARDS_ROUTES = {
 
 };
 var GAMES_ROUTES = {
+  poker: "/poker",
   blackjack: "/blackjack",
   empire: "/empire",
   pixel: "/pixel",
@@ -272,10 +273,10 @@ export function MiniGamesModal(props) {
             inert={activePage !== 0}
           >
             <div className="hmp-grid hmp-games-grid" ref={firstSlideRef}>
+              <Tile tone="cyan" icon={<Icon name="card" size={20} />} name="Poker" desc="Texas Hold'em" onGo={() => go(GAMES_ROUTES.poker)} />
               <Tile tone="cyan" icon={<Icon name="blackjack" size={20} />} name="Black Jack" desc="Beat the dealer · 3:2" onGo={() => go(GAMES_ROUTES.blackjack)} />
               <Tile tone="violet" icon={<Icon name="pixel" size={20} />} name="Pixel" desc="Tap & collect" onGo={() => go(GAMES_ROUTES.pixel)} />
               <Tile tone="orange" icon={<Icon name="rocket" size={20} />} name="Rocket" desc="Fly & multiply" onGo={() => go(GAMES_ROUTES.rocket)} />
-              <Tile tone="blue" icon={<Icon name="flip" size={20} />} name="Flip" desc="Coin decision" onGo={() => go(GAMES_ROUTES.flip)} />
             </div>
           </div>
           <div
@@ -288,10 +289,10 @@ export function MiniGamesModal(props) {
             inert={activePage !== 1}
           >
             <div className="hmp-grid hmp-games-grid">
+              <Tile tone="blue" icon={<Icon name="flip" size={20} />} name="Flip" desc="Coin decision" onGo={() => go(GAMES_ROUTES.flip)} />
               <Tile tone="pink" icon={<Icon name="ticket" size={20} />} name="Ticket" desc="Draw & win" onGo={() => go(GAMES_ROUTES.ticket)} />
               <Tile tone="pink" icon={<Icon name="empire" size={22} />} name="Empire" desc="Build empire" onGo={() => go(GAMES_ROUTES.empire)} />
               <Tile tone="cyan" icon={<Icon name="slots" size={20} />} name="Slots" desc="Risk and money" onGo={() => go(GAMES_ROUTES.slots)} />
-              <Tile tone="cyan" icon={<Icon name="trade" size={20} />} name="Trade" desc="Charts & orders" onGo={() => go(GAMES_ROUTES.trade)} />
             </div>
           </div>
           <div
@@ -304,6 +305,7 @@ export function MiniGamesModal(props) {
             inert={activePage !== 2}
           >
             <div className="hmp-grid hmp-games-grid">
+              <Tile tone="cyan" icon={<Icon name="trade" size={20} />} name="Trade" desc="Charts & orders" onGo={() => go(GAMES_ROUTES.trade)} />
               <Tile tone="cyan" icon={<Icon name="mine" size={20} />} name="Mine" desc="Server and power" onGo={() => go(GAMES_ROUTES.mine)} />
             </div>
           </div>
