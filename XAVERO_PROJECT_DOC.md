@@ -198,7 +198,7 @@ auth_sql       → SQL-запросы, создание/миграции таб�
 wallet_http ↔ wallet_sql
 card_http   ↔ card_sql
 p2p_http    ↔ p2p_sql
-… (bankcards, battlepass, commodities, contacts, empire, flip, mining, nft,
+… (announcements, bankcards, battlepass, commodities, contacts, empire, flip, mining, nft,
    pixel, positions, prime, profile, promo, referral, rewards, rocket, savings,
    slots, stocks, ticket, transfer, user_vouchers, users, voucher, admin, home)
 ```
@@ -229,7 +229,8 @@ p2p expiry worker, savings interest worker
   update-username, delete-account.
 - `/wallet`, `/home/summary`, `/history/activity`.
 - `/positions/*` — открытие/закрытие, открытые/закрытые, time-trade, ликвидации.
-- `/transfers/*`, `/contacts/*`, `/users/search`.
+- `/transfers/*`, `/contacts/*` (list отдаёт `avatarUrl`), `/users/search`
+  (`q` может быть пустым — подборка до 9 игроков с аватарами).
 - `/card`, `/card/history`, `/swap`, `/tradecoin`, `/bankcards/*`.
 - `/stocks/*`, `/commodities/*` — каталог, график, портфель, buy/sell.
 - Игры: `/rocket/*`, `/pixel/*`, `/flip/*`, `/ticket/*`, `/slots/*`, `/empire/*`.
@@ -237,7 +238,9 @@ p2p expiry worker, savings interest worker
 - `/nft/*` — состояние, рынок, коллекции, паки, upgrade, merge.
 - `/rewards/*`, `/battlepass/*`, `/prime/*`, `/savings/*`, `/referral`, `/promo/redeem`.
 - `/vouchers/*`, `/mining/*`.
-- `/admin/*` — stats, users, балансы, статусы, бан, maintenance, NFT/progress.
+- `/announcements/*` — active, dismiss (новостной баннер на главной).
+- `/admin/*` — stats, users, балансы, статусы, бан, maintenance, NFT/progress,
+  announcements (list/create/reset/delete).
 - `/app/status`, `/health`.
 
 ---
@@ -415,6 +418,8 @@ lg-             Loading gate (плоское CSS-интро)
 wlc-            Welcome / onboarding
 bnav-           Bottom nav
 hm-, hmp-       Home modal / pickers
+nws-            News overlay (новостной баннер на главной)
+adn-            Admin: блок Announcements
 ```
 
 Новый компонент: придумать короткий префикс фичи и держаться его во всех классах/файлах.
@@ -465,6 +470,8 @@ RequireAuth.jsx / RequireAdmin.jsx / BanGate.jsx / MaintenanceOverlay.jsx
 PageTransition.jsx        нижний лист + свайп-закрытие
 BottomNav.jsx             пустой контейнер (вкладки отключены)
 Home.jsx / HomeAccounts.jsx / HomeCardFocus.jsx / HomePickers.jsx
+NewsOverlay.jsx / news.css                новостной баннер на главной + секция Announcements в админке
+Send.jsx / send.css                       Send: шаг поиска получателя (ремейк) + шаг суммы, всё в кадре 86vh
 BalanceCard.jsx / bankCardVisuals.jsx     банковские карты (ядро бренда)
 Welcome.jsx               онбординг/авторизация
 Services.jsx              хаб всех модулей
@@ -660,4 +667,156 @@ POST /nord/exchange          { amount } → { usd }
 
 ---
 
-*Конец. Вопросы по проекту → см. разделы 3–5; вопросы «где что лежит» → разделы 1, 7; NORD → раздел 10.*
+## 11. Новостной баннер (Announcements)
+
+Оверлей-карточка по центру главного экрана при входе в приложение. Закрывается
+**только крестиком** (клик по фону и Escape игнорируются); после закрытия
+новость больше не показывается этому пользователю.
+
+### 11.1 Поведение
+
+- `NewsOverlay.jsx` монтируется в `Home.jsx` рядом с `<main>` и рендерится
+  порталом в `document.body` (Home — `position: fixed`, иначе оверлей обрезался бы).
+  Префикс классов — `nws-`, стили — в `news.css` (подключён в `index.html`).
+- Home остаётся смонтированным на вложенных маршрутах, поэтому очередь
+  запрашивается один раз, когда `location.pathname === "/"`; вне главной
+  оверлей не рендерится.
+- `GET /announcements/active` возвращает непогашенные текущим юзером новости
+  (свежие — первыми, как в админке). Несколько новостей идут очередью:
+  `AnimatePresence mode="wait"` — закрыл одну, следующая сразу выезжает на её
+  место; внизу точки и счётчик `1 / N`.
+- Закрытие: карточка оптимистично убирается из очереди, `POST /announcements/dismiss`
+  `{id}` уходит в фоне (с повторами при ошибке сети, запрос идемпотентный).
+  Локально закрытые id не хранятся — поэтому админский сброс работает.
+- Стиль: фон `#1c1c1c`, акцент `var(--xlavelia)`, без рамок; Unbounded в
+  заголовке, Inter в тексте, Michroma в кикере; иконки `news`/`close` из
+  `icons.jsx`. Есть `prefers-reduced-motion` и `.xw-reduce-motion` фолбэки.
+- Бэкенд: `announcements_sql` (`migrate.go` — `MigrateSchema` вызывается из
+  `main.go`; `store.go` — запросы и валидация) + `announcements_http/handlers.go`.
+
+### 11.2 Таблицы
+
+```
+announcements(id BIGSERIAL PK, title TEXT, body TEXT, created_at TIMESTAMPTZ)
+announcement_dismissals(announcement_id BIGINT FK→announcements ON DELETE CASCADE,
+                        user_id INT FK→users ON DELETE CASCADE,
+                        dismissed_at TIMESTAMPTZ, PK(announcement_id, user_id))
+```
+
+Лимиты: заголовок ≤ 120 символов, текст ≤ 2000 (пробелы по краям обрезаются,
+пустые поля → 400).
+
+### 11.3 API
+
+| Метод и путь | Доступ | Назначение |
+|---|---|---|
+| `GET /announcements/active` | RequireAuth | `{items:[{id,title,body,createdAt}]}` — не закрытые юзером |
+| `POST /announcements/dismiss` `{id}` | RequireAuth | отметить закрытой (идемпотентно; 404 если нет) |
+| `GET /admin/announcements` | RequireAdmin | `{items:[…+dismissedCount], totalUsers}` |
+| `POST /admin/announcements/create` `{title, body}` | RequireAdmin | создать (201) |
+| `POST /admin/announcements/reset` `{id}` | RequireAdmin | удалить все dismissals объявления → `{ok, reset}` |
+| `POST /admin/announcements/delete` или `DELETE …?id=` | RequireAdmin | удалить объявление (dismissals каскадом) |
+
+### 11.4 Админка
+
+Секция **Announcements** на странице `/admin` (`AdminPanel.jsx`, классы `adn-*`):
+кнопка `Create` раскрывает форму (Title + Announcement text, счётчик символов,
+`Publish`); список всех новостей с `#ID`, датой, текстом, счётчиком
+`Closed by X of N` и кнопками `Reset` / `Delete` (удаление — с подтверждением,
+как удаление юзера). Счётчики обновляются опросом раз в 15 с и после действий.
+
+---
+
+## 12. Send — ремейк модуля перевода
+
+`Send.jsx` + `send.css` (подключён в `index.html` после `news.css`); `SendCheck.jsx`
+не менялся. Все `.snd-*`/`.SendContent`-стили вынесены из `main2.css`, `main3.css`
+и `main4.css` в `send.css`; префикс классов — `snd-`.
+
+### 12.1 Каркас и переходы
+
+- `.SendContent` — лист `#101010` высотой `86vh` (`max-height: 100%`,
+  `overflow: hidden`), `.snd-flow` — относительный контейнер на 100%. Оба шага
+  `.snd-step` лежат `absolute inset: 0` и переключаются классом `.at-search` /
+  `.at-amount`.
+- Переход «поиск → сумма»: поиск уезжает влево и затухает, сумма входит справа
+  с лёгким scale; при возврате всё разворачивается обратно, запрос и выбранный
+  получатель сохраняются.
+- Шаг суммы по логике не менялся: сумма занимает свободную высоту (`flex: 1`),
+  отступы и шрифты на `clamp(...)`, свайп-трек 72px. На шаге суммы
+  вместо кнопки «Change» круглая кнопка заметки (как back: круг 52px,
+  иконка `edit`; при наличии заметки — иконка `plus` в акценте). Нумпад увеличен (по
+  фидбеку): `gap: 10px`, кнопки `padding: clamp(14px, 2.9vh, 25px) 0`,
+  `border-radius: 18px`, шрифт `clamp(20px, 3.4vh, 26px)`; на невысоких экранах
+  (`@media (max-height: 620px)`) шапка, зазор и клавиши компактнее, чтобы
+  «Swipe to Send» не обрезался. Свайп-логика `/transfers/send` → `/sendcheck`
+  прежняя; константы `THUMB_SIZE = 60`, `THUMB_INSET = 4`, `SWIPE_RANGE = 68`
+  в `Send.jsx` совпадают с `.snd-swipe-thumb`.
+
+### 12.2 Шаг 1 — поиск получателя
+
+Вторая итерация (по фидбеку): без режимов, теней, свечений, тиков
+и счётчиков — строгий список в палитре листа. Заголовок возвращён к
+изначальному варианту (`snd-search-header`: `snd-eyebrow` «Step 1 of 2» +
+`snd-title` «Send USDT»), аватары-заглушки — чёрные инициалы Unbounded 800
+на цвете из `colorForId`, фокус — нейтральный (без жёлтого: `caret-color`
+белый, иконка поиска при фокусе серая, `:focus-visible` — серый outline).
+
+- Один режим — поиск по имени или player ID (`searchUsers(query)` →
+  `/users/search?q=…`); переключателя By ID / By Account Number и поиска по
+  картам (`searchCards`) в Send больше нет. Пустой запрос — не ошибка: бэкенд
+  отдаёт до 9 зарегистрированных игроков (сначала контакты по свежести, затем
+  остальные по алфавиту; без себя, `banned` и `banned_devices`), поэтому экран
+  сразу при открытии показывает список.
+- Структура: `snd-search-header` (`snd-eyebrow` «Step 1 of 2» + `snd-title`
+  «Send USDT» — изначальный заголовок) → `snd-search` (иконка `search`, input
+  16px, clear-кнопка, спиннер) → `snd-scroll` с группами `snd-group`
+  (заголовок `snd-group-label` обычным Inter 12px: «Contacts» / «Other players»
+  при пустом запросе и «Results» при поиске, без счётчиков) → `snd-list`
+  (панель `#1c1c1c`, r20, тонкие разделители `::before`) → `snd-step-footer`
+  с `snd-next-btn` (активна только при выбранном получателе, акцент
+  `--xlavelia`).
+- `PlayerRow` — плоская строка: `SndAvatar` 42px (фото из `avatarUrl`, если это
+  `data:image/…`, иначе чёрные инициалы Unbounded 800 (13px) на цвете
+  `colorForId`), имя (Unbounded 13/600), `#id` (Inter 11.5), кнопка
+  add/remove контакта (`person-plus` ↔ `check`, `is-added` — кремовая). Выбор
+  получателя — кольцо `2px --xlavelia` вокруг
+  аватара; отдельной карточки «picked» и галочки нет, повторный тап снимает
+  выбор.
+- Заметка к переводу: на шаге суммы есть круглая кнопка (как back) для
+  открытия редактора заметки. Лимит — 40 символов (`NOTE_MAX`), ввод
+  отсекает по кодпоинтам; Enter — сохранить, Escape — закрыть, клик по
+  затемнению закрывает. При возврате на шаг поиска редактор закрыт.
+  Заметка отправляется в `POST /transfers/send` полем `note` и возвращается
+  в деталях перевода (`TransferDetail.Note`).
+- Состояния: скелетоны `snd-skeleton-list` при первичной загрузке пустого
+  запроса, `snd-empty` для «No players found» / «No players yet» и ошибки с
+  кнопкой `Try again` (`searchRevision`); если выбранного игрока не осталось в
+  новой выдаче, выбор сбрасывается. Debounce 220 мс при непустом запросе.
+- Логика: `contacts.js` (`decorate` пробрасывает `avatarUrl`, `searchUsers("")`
+  разрешён), add/remove, `sendSearchState` (`{query, mode: "id", results}`),
+  `inputRef.focus()` после очистки, blur активного элемента перед переходом к
+  сумме, `autoComplete="off"`, `spellCheck={false}`, лог `[Send] mounted` /
+  `[Send] UNMOUNTED`.
+- Анимации сдержанные: появление `snd-list` (`snd-list-in`, 0.28s), framer-motion
+  `AnimatePresence` только для clear-кнопки и спиннера. Теней, градиентов,
+  `snd-aura`, sheen и entrance-кадров по шагам нет.
+- Бэкенд: `contacts_sql/contacts_model.go` — `UserSearchResult` и `ContactItem`
+  получили `AvatarURL` (`json:"avatarUrl,omitempty"`); `contacts_sql/search_users.go`
+  — `LEFT JOIN user_profiles` (`avatar_thumb` → `data:image/jpeg;base64,…`,
+  миниатюра ≤12KB, полный `avatar` в списки не попадает), `LEFT JOIN contacts`,
+  пустой `q` отдаёт до 9 игроков (`ORDER BY is_contact DESC,
+  c.created_at DESC NULLS LAST, lower(username), player_id`), экранирование
+  `%`, `_`, `\`; `contacts_sql/list_contacts.go` тоже отдаёт `avatar_thumb`;
+  `contacts_http/search_users_handler.go` больше не возвращает `[]` на пустой
+  `q` (только обрезает запрос до 32 рун).
+
+### 12.3 Reduced motion
+
+`.xw-reduce-motion` (из `useAuthStatus()`) и `@media (prefers-reduced-motion: reduce)`
+отключают анимации и transition внутри `.SendContent`; `MotionConfig` в
+`AuthStatusProvider` покрывает framer-motion.
+
+---
+
+*Конец. Вопросы по проекту → см. разделы 3–5; вопросы «где что лежит» → разделы 1, 7; NORD → раздел 10; новостной баннер → раздел 11; Send → раздел 12.*

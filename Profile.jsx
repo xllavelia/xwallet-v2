@@ -377,23 +377,27 @@ export default function Profile() {
                     onClick={openShowcase}
                   />
                   <MenuRow
-                    icon="settings"
-                    title="Settings"
-                    subtitle="Account, security and preferences"
-                    onClick={() => {
-                      setFailure("");
-                      setMessage("");
-                      setView("settings");
-                    }}
+                    icon="people"
+                    title="Community"
+                    subtitle="Friends, news and referrals"
+                    onClick={() => navigate("/community")}
                   />
                 </section>
-                <button type="button" className="pf-banner" onClick={() => navigate("/community")}>
+                <button
+                  type="button"
+                  className="pf-banner"
+                  onClick={() => {
+                    setFailure("");
+                    setMessage("");
+                    setView("settings");
+                  }}
+                >
                   <span className="pf-banner-icon">
-                    <ProfileIcon name="people" />
+                    <ProfileIcon name="settings" />
                   </span>
                   <span className="pf-banner-copy">
-                    <strong>Community</strong>
-                    <small>Friends, news and referrals</small>
+                    <strong>Settings</strong>
+                    <small>Account, security and preferences</small>
                   </span>
                   <ProfileIcon name="chevron" className="pf-chevron" />
                 </button>

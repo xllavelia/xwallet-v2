@@ -1054,7 +1054,7 @@ top: 90%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-height: 88vh;
+  min-height: 87vh;
   box-sizing: border-box;
 }
 
@@ -1215,29 +1215,6 @@ top: 90%;
 
 
 
-/* ── Add-to-contacts button in Send search results ─────────── */
-.snd-add-contact-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.1);
-  color: rgba(255,255,255,0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  margin-left: 4px;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
-}
-.snd-add-contact-btn:active { transform: scale(0.9); }
-.snd-add-contact-btn.added {
-  background: hsla(#f0dfad 0.12);
-  border-color: hsla(#f0dfad 0.35);
-  color: var(--xlavelia);
-  cursor: default;
-}
 
 /* ── Redesigned transfer cards in History ────────────────────── */
 .tf-list {

@@ -1,0 +1,776 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   SEND (snd-) — выбор получателя и сумма перевода.
+   Лист #101010, поверхности #1c1c1c, единственный акцент var(--xlavelia).
+   Без теней, градиентов и рамок: только типографика, воздух и списки.
+   Оба шага живут в кадре 86vh, поэтому «Swipe to Send» всегда видна.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.SendContent {
+  position: relative;
+  height: 86vh;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #101010;
+  font-family: 'Unbounded', sans-serif;
+  color: #f4f2ec;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.snd-flow {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.snd-step {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: 4px 20px 10px;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+  will-change: transform, opacity;
+}
+
+/* Переход между шагами: поиск уезжает влево и затухает, сумма входит справа */
+.snd-step-search { transform: translateX(0) scale(1); opacity: 1; }
+.snd-step-amount { transform: translateX(100%) scale(0.94); opacity: 0; pointer-events: none; }
+
+.snd-flow.at-amount .snd-step-search { transform: translateX(-20%) scale(0.96); opacity: 0; pointer-events: none; }
+.snd-flow.at-amount .snd-step-amount { transform: translateX(0) scale(1); opacity: 1; pointer-events: auto; }
+
+/* ── Шаг 1: выбор получателя ─────────────────────────────────────────── */
+
+/* Изначальный заголовок шага: «Step 1 of 2» + «Send USDT» */
+.snd-search-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 20px;
+  flex-shrink: 0;
+}
+.snd-eyebrow {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--xlavelia);
+  opacity: 0.85;
+}
+.snd-title {
+  margin: 0;
+  font-family: 'Unbounded', sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+  color: #f4f2ec;
+}
+
+/* Поиск */
+.snd-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 0 13px 0 14px;
+  margin-bottom: 4px;
+  border-radius: 18px;
+  background: #1c1c1c;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease;
+}
+.snd-search:focus-within { background: #212121; }
+.snd-search-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: rgba(244, 242, 236, 0.35);
+  transition: color 0.2s ease;
+}
+.snd-search:focus-within .snd-search-icon { color: rgba(244, 242, 236, 0.6); }
+.snd-search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #f4f2ec;
+  font-family: 'Inter', sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  caret-color: #f4f2ec;
+}
+.snd-search-input::placeholder {
+  color: rgba(244, 242, 236, 0.3);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.snd-search-clear {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(244, 242, 236, 0.08);
+  color: rgba(244, 242, 236, 0.55);
+  cursor: pointer;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.snd-search-clear:hover { background: rgba(244, 242, 236, 0.14); color: #f4f2ec; }
+
+.snd-search-spinner {
+  position: relative;
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.snd-search-spinner i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid rgba(244, 242, 236, 0.12);
+  border-top-color: var(--xlavelia);
+  animation: snd-spin 0.7s linear infinite;
+}
+@keyframes snd-spin { to { transform: rotate(360deg); } }
+
+/* Прокручиваемая область списка */
+.snd-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  margin: 0 -2px;
+  padding: 4px 2px 6px;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.snd-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+.snd-group + .snd-group { margin-top: 14px; }
+.snd-group-head {
+  padding: 0 6px 8px;
+}
+.snd-group-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: rgba(244, 242, 236, 0.42);
+}
+
+.snd-list {
+  border-radius: 20px;
+  background: #1c1c1c;
+  overflow: hidden;
+  animation: snd-list-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes snd-list-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+/* Строка игрока */
+.snd-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: #1c1c1c;
+  transition: background-color 0.22s ease;
+}
+.snd-row + .snd-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 66px;
+  right: 0;
+  height: 1px;
+  background: rgba(244, 242, 236, 0.06);
+  pointer-events: none;
+}
+
+
+.snd-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px 8px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.snd-row-info { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.snd-row-name {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: #f4f2ec;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.snd-row-id {
+  font-family: 'Inter', sans-serif;
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  color: rgba(244, 242, 236, 0.4);
+}
+
+/* Аватар: фото игрока, если загружено, иначе чёрные инициалы Unbounded
+   на цвете из palette (как в изначальном Send) */
+.snd-avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #2a2a28;
+  color: #000;
+  font-family: 'Unbounded', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1;
+  user-select: none;
+}
+.snd-avatar img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.snd-row-avatar {
+  width: 42px;
+  height: 42px;
+  font-size: 13px;
+  transition: transform 0.16s ease;
+}
+.snd-row-main:active .snd-row-avatar { transform: scale(0.94); }
+.snd-row.is-selected .snd-row-avatar {
+  outline: 2px solid var(--xlavelia);
+  outline-offset: 2px;
+}
+
+/* Добавить / убрать из контактов */
+.snd-contact-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: 0 10px 0 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: rgba(244, 242, 236, 0.05);
+  color: rgba(244, 242, 236, 0.48);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.16s ease;
+}
+.snd-contact-btn:hover { background: rgba(244, 242, 236, 0.1); color: #f4f2ec; }
+.snd-contact-btn:active { transform: scale(0.9); }
+.snd-contact-btn.is-added { background: rgba(240, 223, 173, 0.12); color: var(--xlavelia); }
+.snd-contact-btn:disabled { opacity: 0.55; cursor: default; }
+
+/* Скелетоны первой загрузки */
+.snd-skeleton-list {
+  border-radius: 20px;
+  background: #1c1c1c;
+  overflow: hidden;
+  animation: snd-pulse 1.4s ease-in-out infinite;
+}
+.snd-skeleton {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+}
+.snd-skeleton + .snd-skeleton::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 54px;
+  right: 0;
+  height: 1px;
+  background: rgba(244, 242, 236, 0.06);
+}
+.snd-skeleton-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(244, 242, 236, 0.07);
+  flex-shrink: 0;
+}
+.snd-skeleton-lines { flex: 1; display: flex; flex-direction: column; gap: 7px; }
+.snd-skeleton-lines i { display: block; height: 10px; border-radius: 999px; background: rgba(244, 242, 236, 0.07); }
+.snd-skeleton-lines i:first-child { width: 42%; }
+.snd-skeleton-lines i:last-child { width: 24%; height: 8px; }
+@keyframes snd-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+/* Пустое состояние и ошибка */
+.snd-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 34px 16px 18px;
+  text-align: center;
+}
+.snd-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 5px;
+  border-radius: 50%;
+  background: #1c1c1c;
+  color: rgba(240, 223, 173, 0.85);
+}
+.snd-empty-text {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: rgba(244, 242, 236, 0.8);
+}
+.snd-empty-hint {
+  max-width: 260px;
+  font-family: 'Inter', sans-serif;
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: rgba(244, 242, 236, 0.35);
+  overflow-wrap: anywhere;
+}
+.snd-empty-retry {
+  margin-top: 8px;
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(240, 223, 173, 0.12);
+  color: var(--xlavelia);
+  font-family: 'Unbounded', sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.18s ease;
+}
+.snd-empty-retry:hover { background: rgba(240, 223, 173, 0.18); }
+
+/* Кнопка Next */
+.snd-step-footer { padding-top: 10px; flex-shrink: 0; }
+.snd-next-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: clamp(15px, 2.2vh, 17px) 20px;
+  border: 0;
+  border-radius: 18px;
+  font-family: 'Unbounded', sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  margin-bottom: 10px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.25s ease, color 0.25s ease, transform 0.16s cubic-bezier(0.2, 0.85, 0.25, 1.08);
+}
+.snd-next-btn svg { flex-shrink: 0; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.snd-next-btn.active { background-color: var(--xlavelia); color: #14130f; }
+.snd-next-btn.active:active { transform: scale(0.98); }
+.snd-next-btn.active:active svg { transform: translateX(3px); }
+.snd-next-btn.disabled {
+  background-color: #1c1c1c;
+  color: rgba(244, 242, 236, 0.26);
+  cursor: default;
+}
+
+/* ── Шаг 2: сумма (вид прежний, вписан в 86vh + анимации) ─────────────── */
+.snd-step-amount { padding-top: 2px; }
+
+.snd-amount-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  flex-shrink: 0;
+}
+
+.snd-back-btn {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: rgba(244, 242, 236, 0.06);
+  color: #f4f2ec;
+  font-family: 'Unbounded', sans-serif;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.16s cubic-bezier(0.2, 0.85, 0.25, 1.08);
+}
+.snd-back-btn:active { transform: scale(0.9); }
+.snd-back-btn:disabled { opacity: 0.5; }
+
+.snd-recipient-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 14px 12px;
+  border-radius: 30px;
+  background: rgba(244, 242, 236, 0.04);
+}
+.snd-pill-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 10px;
+}
+.snd-pill-name {
+  font-family: 'Unbounded', sans-serif;
+  font-size: clamp(13px, 2.1vh, 16px);
+  font-weight: 700;
+  color: #f4f2ec;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Кнопка заметки: круглая, как back; при наличии заметки — плюсик в акценте */
+.snd-note-btn { color: inherit; }
+.snd-note-btn.has-note { color: var(--xlavelia); }
+
+/* Редактор заметки: нижний лист поверх шага суммы */
+.snd-note-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  box-sizing: border-box;
+  padding: 16px 16px 20px;
+  background: rgba(0, 0, 0, 0.62);
+  animation: snd-fade 0.2s ease both;
+}
+.snd-note-sheet {
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 16px 16px;
+  border-radius: 24px;
+  background: #1c1c1c;
+  animation: snd-rise 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.snd-note-title {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f4f2ec;
+}
+.snd-note-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  outline: none;
+  background: #101010;
+  color: #f4f2ec;
+  caret-color: #f4f2ec;
+  font-family: 'Inter', sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+}
+.snd-note-input::placeholder { color: rgba(244, 242, 236, 0.3); }
+.snd-note-input:focus-visible { outline: 2px solid rgba(244, 242, 236, 0.4); outline-offset: -2px; }
+.snd-note-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.snd-note-hint {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: rgba(244, 242, 236, 0.4);
+}
+.snd-note-count {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: rgba(244, 242, 236, 0.4);
+}
+.snd-note-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+.snd-note-cancel,
+.snd-note-save {
+  flex: 1;
+  min-height: 48px;
+  border: 0;
+  border-radius: 16px;
+  font-family: 'Unbounded', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.16s ease, opacity 0.2s ease;
+}
+.snd-note-cancel { background: rgba(244, 242, 236, 0.06); color: rgba(244, 242, 236, 0.75); }
+.snd-note-save { background: var(--xlavelia); color: #14130f; }
+.snd-note-cancel:active,
+.snd-note-save:active { transform: scale(0.96); }
+.snd-note-cancel:focus-visible,
+.snd-note-save:focus-visible { outline: 2px solid rgba(244, 242, 236, 0.4); outline-offset: 2px; }
+
+@keyframes snd-fade { from { opacity: 0; } }
+
+/* Сумма занимает всё свободное место по центру — на любых экранах одна и та же картина */
+.snd-amount-display-container {
+  flex: 1 1 auto;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+}
+.snd-currency-symbol {
+  font-family: 'Unbounded', sans-serif;
+  font-size: clamp(32px, 5.6vh, 44px);
+  font-weight: 800;
+  color: var(--xlavelia);
+}
+.snd-fake-input {
+  font-family: 'Unbounded', sans-serif;
+  font-size: clamp(45px, 7.6vh, 60px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.snd-fake-input.is-empty { color: rgba(244, 242, 236, 0.18); }
+.snd-fake-input.has-value { color: #f4f2ec; }
+
+.snd-status {
+  flex-shrink: 0;
+  max-width: 90%;
+  margin: 0 auto 4px;
+  padding: 0 16px;
+  border-radius: 12px;
+  text-align: center;
+  font-family: 'Inter', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  animation: snd-pop-in 0.25s ease both;
+}
+.snd-status-ok { color: var(--xlavelia); }
+.snd-status-err { color: var(--xlavelia); }
+
+.snd-balance-chip {
+  flex-shrink: 0;
+  margin-bottom: 10px;
+  text-align: center;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(244, 242, 236, 0.38);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.snd-numpad-grid-parent { flex-shrink: 0; }
+.snd-numpad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.snd-numpad-grid button {
+  padding: clamp(13px, 2.8vh, 23.5px) 0;
+  border: 0;
+  border-radius: 18px;
+  background: #1c1c1c;
+  color: #f4f2ec;
+  font-family: 'Unbounded', sans-serif;
+  font-size: clamp(20px, 3.4vh, 26px);
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.18s cubic-bezier(0.2, 0.85, 0.25, 1.8);
+  will-change: transform;
+}
+.snd-numpad-grid button:active {
+  transform: scale(0.92);
+}
+.snd-numpad-grid button:disabled { opacity: 0.55; }
+
+.snd-swipe-container { flex-shrink: 0; margin-top: 10px; margin-bottom: 10px; }
+.snd-swipe-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 72px;
+  border-radius: 40px;
+  background: #1c1c1c;
+  overflow: hidden;
+}
+.snd-swipe-text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: 'Unbounded', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(244, 242, 236, 0.55);
+  text-transform: uppercase;
+  pointer-events: none;
+  animation: snd-hint 2.8s ease-in-out infinite;
+}
+@keyframes snd-hint {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+.snd-swipe-thumb {
+  position: absolute;
+  top: 6px;
+  left: 4px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--xlavelia);
+  cursor: grab;
+  touch-action: none;
+  will-change: transform;
+}
+.snd-swipe-thumb:active { cursor: grabbing; }
+
+/* ── Появление шагов ──────────────────────────────────────────────────── */
+.snd-flow.at-search .snd-search-header { animation: snd-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.02s backwards; }
+.snd-flow.at-search .snd-search { animation: snd-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.07s backwards; }
+.snd-flow.at-search .snd-step-footer { animation: snd-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.12s backwards; }
+
+/* Поочерёдное появление второго экрана после перехода */
+.snd-flow.at-amount .snd-amount-header { animation: snd-slide-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.12s backwards; }
+.snd-flow.at-amount .snd-amount-display-container { animation: snd-amount-pop 0.6s cubic-bezier(0.2, 0.85, 0.25, 1.08) 0.16s backwards; }
+.snd-flow.at-amount .snd-balance-chip { animation: snd-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.22s backwards; }
+.snd-flow.at-amount .snd-numpad-grid button { animation: snd-key-in 0.45s cubic-bezier(0.2, 0.85, 0.25, 1.08) backwards; }
+.snd-flow.at-amount .snd-numpad-grid button:nth-child(1) { animation-delay: 0.18s; }
+.snd-flow.at-amount .snd-numpad-grid button:nth-child(2) { animation-delay: 0.20s; }
+.snd-flow.at-amount .snd-numpad-grid button:nth-child(3) { animation-delay: 0.22s; }
+.snd-flow.at-amount .snd-numpad-grid button:nth-child(4) { animation-delay: 0.24s; }
+.snd-flow.at-amount .snd-numpad-grid button:nth-child(5) { animation-delay: 0.26s; }
+.snd-flow.at-amount .snd-numpad-grid button:nth-child(6) { animation-delay: 0.28s; }
+.snd-flow.at-amount .snd-numpad-grid button:nth-child(7) { animation-delay: 0.30s; }
+.snd-flow.at-amount .snd-numpad-grid button:nth-child(8) { animation-delay: 0.32s; }
+.snd-flow.at-amount .snd-numpad-grid button:nth-child(9) { animation-delay: 0.34s; }
+.snd-flow.at-amount .snd-numpad-grid button:nth-child(10) { animation-delay: 0.36s; }
+.snd-flow.at-amount .snd-numpad-grid button:nth-child(11) { animation-delay: 0.38s; }
+.snd-flow.at-amount .snd-numpad-grid button:nth-child(12) { animation-delay: 0.40s; }
+.snd-flow.at-amount .snd-swipe-container { animation: snd-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.32s backwards; }
+
+@keyframes snd-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes snd-pop-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes snd-slide-in { from { opacity: 0; transform: translateX(18px); } }
+@keyframes snd-amount-pop { from { opacity: 0; transform: translateY(10px) scale(0.92); } }
+@keyframes snd-fade-up { from { opacity: 0; transform: translateY(8px); } }
+@keyframes snd-key-in { from { opacity: 0; transform: translateY(14px) scale(0.9); } }
+
+/* Фокус с клавиатуры — нейтральный, без жёлтого */
+.snd-row-main:focus-visible,
+.snd-contact-btn:focus-visible,
+.snd-search-clear:focus-visible,
+.snd-next-btn:focus-visible,
+.snd-empty-retry:focus-visible,
+.snd-back-btn:focus-visible,
+.snd-note-btn:focus-visible,
+.snd-numpad-grid button:focus-visible {
+  outline: 2px solid rgba(244, 242, 236, 0.4);
+  outline-offset: -2px;
+}
+
+/* Невысокие экраны (≤620px): компактнее шапка и клавиши, чтобы увеличенный
+   нумпад и «Swipe to Send» целиком помещались в лист без обрезки. */
+@media (max-height: 620px) {
+  .snd-amount-header { margin-bottom: 4px; }
+  .snd-back-btn { width: 46px; height: 46px; font-size: 26px; }
+  .snd-recipient-pill { padding: 11px 12px; }
+  .snd-amount-display-container { min-height: 52px; }
+  .snd-numpad-grid { gap: 8px; }
+  .snd-numpad-grid button { padding: 13px 0; font-size: 20px; }
+  .snd-swipe-container { margin-top: 8px; }
+}
+
+/* ── Reduced motion ───────────────────────────────────────────────────── */
+.xw-reduce-motion .SendContent *,
+.xw-reduce-motion .SendContent *::before,
+.xw-reduce-motion .SendContent *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .SendContent *,
+  .SendContent *::before,
+  .SendContent *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -40,7 +40,6 @@
   color: var(--stx-text);
   
 }
-.snd-empty-hint { display: block; font-size: 11px; color: rgba(255,255,255,0.3); margin-top: 4px; }
 
 
 /* =========================================================
@@ -1289,16 +1288,6 @@ button.xac-row:not(:disabled):active { transform: scale(.985); }
   .xac-design-thumb, .xac-card-design-thumb, .xac-card-design::after, .xac-action, button.xac-row { transition: none; }
 }
 
-.snd-mode-toggle { display: flex; gap: 6px; margin-bottom: 4px; }
-.snd-mode-btn {
-  flex: 1; padding: 10px; border-radius: 12px;
-  background: #1c1c1c; border: none;
-  color: rgba(255,255,255,0.5); font-size: 11.5px; font-weight: 700;
-  font-family: 'Unbounded', sans-serif; cursor: pointer;
-}
-.snd-mode-toggle { display: flex; gap: 6px; margin-bottom: 4px; }
-
-.snd-own-card-tag { color: rgba(255,255,255,0.3); font-weight: 500; }
 
 
 

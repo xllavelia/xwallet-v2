@@ -2,9 +2,17 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { authFetch } from "./apiClient";
 import { AdminNftOverlay, AdminPlayerNftOverlay, AdminProgressOverlay } from "./AdminNft";
+import { Icon } from "./icons";
 
 
 var STATUS_OPTIONS = ["lucky", "young", "saint", "legendary", "legacy", "rivender", "royal"];
+
+function formatNewsDate(v) {
+  if (!v) return "";
+  var d = new Date(v);
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
 
 function AdminPanel() {
   const navigate = useNavigate();
@@ -31,6 +39,97 @@ function AdminPanel() {
   var [maintUntil, setMaintUntil] = useState("");
   var [maintMinutes, setMaintMinutes] = useState(30);
   var [maintMsg, setMaintMsg] = useState(null);
+
+  var [announcements, setAnnouncements] = useState([]);
+  var [annTotalUsers, setAnnTotalUsers] = useState(0);
+  var [newsFormOpen, setNewsFormOpen] = useState(false);
+  var [newsTitle, setNewsTitle] = useState("");
+  var [newsBody, setNewsBody] = useState("");
+  var [newsMsg, setNewsMsg] = useState(null);
+  var [newsBusy, setNewsBusy] = useState(false);
+  var [newsBusyId, setNewsBusyId] = useState(null);
+
+  var loadAnnouncements = useCallback(function () {
+    authFetch("/admin/announcements")
+      .then(function (data) {
+        setAnnouncements((data && data.items) || []);
+        setAnnTotalUsers((data && data.totalUsers) || 0);
+      })
+      .catch(function () {});
+  }, []);
+
+  useEffect(function () {
+    loadAnnouncements();
+    var iv = setInterval(loadAnnouncements, 15000);
+    return function () { clearInterval(iv); };
+  }, [loadAnnouncements]);
+
+  async function handleCreateAnnouncement() {
+    var title = newsTitle.trim();
+    var body = newsBody.trim();
+    if (!title || !body || newsBusy) return;
+    setNewsBusy(true);
+    setNewsMsg(null);
+    try {
+      await authFetch("/admin/announcements/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: title, body: body })
+      });
+      setNewsTitle("");
+      setNewsBody("");
+      setNewsFormOpen(false);
+      pushToast("Announcement published");
+      loadAnnouncements();
+    } catch (err) {
+      setNewsMsg({ ok: false, text: err.message || "Error" });
+    } finally {
+      setNewsBusy(false);
+    }
+  }
+
+  async function handleResetAnnouncement(id) {
+    if (newsBusyId != null) return;
+    setNewsBusyId(id);
+    setNewsMsg(null);
+    try {
+      await authFetch("/admin/announcements/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: id })
+      });
+      // Счётчик обнуляем сразу, список перечитаем следом для точности.
+      setAnnouncements(function (prev) {
+        return prev.map(function (a) { return a.id === id ? Object.assign({}, a, { dismissedCount: 0 }) : a; });
+      });
+      pushToast("Announcement #" + id + " reset for everyone");
+      loadAnnouncements();
+    } catch (err) {
+      setNewsMsg({ ok: false, text: err.message || "Error" });
+    } finally {
+      setNewsBusyId(null);
+    }
+  }
+
+  async function handleDeleteAnnouncement(a) {
+    if (newsBusyId != null) return;
+    var confirmed = window.confirm("Delete announcement #" + a.id + " for everyone?");
+    if (!confirmed) return;
+    setNewsBusyId(a.id);
+    setNewsMsg(null);
+    try {
+      await authFetch("/admin/announcements/delete?id=" + encodeURIComponent(a.id), { method: "DELETE" });
+      setAnnouncements(function (prev) {
+        return prev.filter(function (item) { return item.id !== a.id; });
+      });
+      pushToast("Announcement #" + a.id + " deleted");
+      loadAnnouncements();
+    } catch (err) {
+      setNewsMsg({ ok: false, text: err.message || "Error" });
+    } finally {
+      setNewsBusyId(null);
+    }
+  }
 
   function fetchMaintenance() {
     authFetch("/admin/maintenance")
@@ -280,6 +379,106 @@ function AdminPanel() {
           <span>NFT Control</span>
           <span className="adx-open-sub">Drops, market and full reset</span>
         </button>
+      </div>
+
+      {/* ── Announcements ─────────────────────────── */}
+      <div className="adm-section adn-block">
+        <div className="adn-head">
+          <div className="adn-heading">
+            <span className="adn-eyebrow">News banner</span>
+            <h2 className="adn-title">Announcements</h2>
+          </div>
+          <button
+            type="button"
+            className={"adn-create-btn" + (newsFormOpen ? " is-open" : "")}
+            onClick={function () { setNewsFormOpen(function (v) { return !v; }); setNewsMsg(null); }}
+          >
+            <Icon name={newsFormOpen ? "close" : "plus"} />
+            <span>{newsFormOpen ? "Cancel" : "Create"}</span>
+          </button>
+        </div>
+
+        {newsFormOpen && (
+          <div className="adn-form">
+            <input
+              className="adn-input"
+              placeholder="Title"
+              aria-label="Announcement title"
+              maxLength={120}
+              value={newsTitle}
+              onChange={function (e) { setNewsTitle(e.target.value); }}
+            />
+            <textarea
+              className="adn-textarea"
+              placeholder="Announcement text"
+              aria-label="Announcement text"
+              maxLength={2000}
+              rows={5}
+              value={newsBody}
+              onChange={function (e) { setNewsBody(e.target.value); }}
+            />
+            <div className="adn-form-foot">
+              <span className="adn-limit">{newsBody.length + " / 2000"}</span>
+              <button
+                type="button"
+                className="adn-publish-btn"
+                disabled={newsBusy || !newsTitle.trim() || !newsBody.trim()}
+                onClick={handleCreateAnnouncement}
+              >
+                {newsBusy ? "Publishing…" : "Publish"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {newsMsg && (
+          <div className={"adm-msg " + (newsMsg.ok ? "ok" : "err")}>{newsMsg.text}</div>
+        )}
+
+        {announcements.length === 0 ? (
+          <div className="adn-empty">No announcements yet. Create one — it will appear on Home for every user.</div>
+        ) : (
+          <div className="adn-list">
+            {announcements.map(function (a) {
+              var busyRow = newsBusyId === a.id;
+              return (
+                <div className="adn-item" key={a.id}>
+                  <div className="adn-item-top">
+                    <span className="adn-item-id">{"#" + a.id}</span>
+                    <span className="adn-item-date">{formatNewsDate(a.createdAt)}</span>
+                  </div>
+                  <h3 className="adn-item-title">{a.title}</h3>
+                  <p className="adn-item-body">{a.body}</p>
+                  <div className="adn-item-foot">
+                    <div className="adn-item-stat" title="Users who closed this announcement">
+                      <span>Closed by</span>
+                      <strong>{a.dismissedCount}</strong>
+                      {annTotalUsers > 0 && <span>{"of " + annTotalUsers}</span>}
+                    </div>
+                    <div className="adn-item-actions">
+                      <button
+                        type="button"
+                        className="adn-btn adn-btn-reset"
+                        disabled={busyRow || a.dismissedCount === 0}
+                        onClick={function () { handleResetAnnouncement(a.id); }}
+                      >
+                        {busyRow ? "…" : "Reset"}
+                      </button>
+                      <button
+                        type="button"
+                        className="adn-btn adn-btn-del"
+                        disabled={busyRow}
+                        onClick={function () { handleDeleteAnnouncement(a); }}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* ── Bans ──────────────────────────────────── */}

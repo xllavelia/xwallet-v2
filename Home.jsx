@@ -15,10 +15,11 @@ import { HomeAccountFocusOverlay } from "./HomeAccountFocusOverlay";
 import { HomeDisplayOverlay } from "./HomeDisplayOverlay";
 import { ACTION_MAP, PREFS_EVENT, readHomeActions } from "./homeDisplayPrefs";
 import { RewardsPickerModal, MiniGamesModal } from "./HomePickers";
+import NewsOverlay from "./NewsOverlay";
 import { Icon } from "./icons";
 
 // git add .
-// git commit -m "create Poker!"
+// git commit -m "create news, recap send"
 // git push -u origin main 
 
 // вдруг понадобится -  http://localhost:5173/ id 000000 pass 123123 (test accaunt)
@@ -32,6 +33,8 @@ import { Icon } from "./icons";
 // git reset --soft HEAD~1
 // git add .
 // git commit --amend --no-edit
+
+//  --xlavelia: #f0dfad ;
 
 function ActivityArt() {
   return (
@@ -246,9 +249,12 @@ function Home() {
   ]);
 
   return (
-    <main ref={homeRef} className={"hv2-page hxr-home hxr-home--" + viewMode} inert={accountOpen} aria-hidden={accountOpen || undefined}>
-      {content}
-    </main>
+    <>
+      <main ref={homeRef} className={"hv2-page hxr-home hxr-home--" + viewMode} inert={accountOpen} aria-hidden={accountOpen || undefined}>
+        {content}
+      </main>
+      <NewsOverlay />
+    </>
   );
 }
 

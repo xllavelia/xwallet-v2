@@ -141,7 +141,7 @@ const SendCheck = () => {
 )}
           <div className="sc-row">
             <span className="sc-label">NOTE</span>
-            <span className="sc-value sc-dim">—</span>
+            <span className="sc-value sc-dim">{detail.note ? detail.note : "—"}</span>
           </div>
         </div>
 <div className="sc-stamp">

@@ -35,18 +35,22 @@ function decorate(item) {
   var playerId = item.playerId !== undefined ? item.playerId : item.PlayerID;
   var username = item.username !== undefined ? item.username : item.Username;
   var isContact = item.isContact !== undefined ? item.isContact : item.IsContact;
+  var avatarUrl = item.avatarUrl !== undefined ? item.avatarUrl : item.AvatarUrl;
   return {
     id: playerId,
     name: username,
     isContact: !!isContact,
     color: colorForId(playerId),
+    avatarUrl: avatarUrl || "",
     cardNumber: null
   };
 }
 
+// Пустой запрос — не ошибка: бэкенд отдаёт подборку из 9 игроков
+// (сначала контакты, затем остальные зарегистрированные).
 async function searchUsers(query) {
-  if (!query || query.length === 0) return [];
-  var res = await authFetch("/users/search?q=" + encodeURIComponent(query));
+  var q = query || "";
+  var res = await authFetch("/users/search?q=" + encodeURIComponent(q));
   return extractList(res).map(decorate);
 }
 

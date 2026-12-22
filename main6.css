@@ -115,13 +115,6 @@
   pointer-events: none;
 }
 
-.pf-hero::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.22));
-}
 
 .pf-pattern {
   position: absolute;
@@ -160,7 +153,7 @@
   flex-shrink: 0;
   overflow: hidden;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--pf-b), var(--pf-a));
+background-color: var(--xlavelia);
   color: var(--pf-ink);
   font-weight: 600;
 }
@@ -2212,7 +2205,7 @@ margin: 0 16px 26px 16px;
   padding: 14px 16px;
   border: 0;
   border-radius: 16px;
-  background: #171715;
+  background: #1a1a18;
   color: #ded9cc;
   font-size: 11px;
   line-height: 1.75;
@@ -2221,9 +2214,7 @@ margin: 0 16px 26px 16px;
   transition: background 0.2s ease;
 }
 
-.pf-hero-bio:not(:disabled):active {
-  background: #1e1e1b;
-}
+
 
 .pf-hero-bio:disabled {
   opacity: 1;
