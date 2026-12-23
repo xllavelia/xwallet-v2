@@ -707,14 +707,14 @@ button.pf-hero-nft:not(.pf-hero-nft--add):active {
 
 :root {
   --xw-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --xw-ease-spring: cubic-bezier(0.2, 0.85, 0.25, 1.08);
-  --xw-press-time: 110ms;
-  --xw-release-time: 420ms;
+  --xw-ease-spring: cubic-bezier(0.22, 1.28, 0.36, 1);
+  --xw-press-time: 90ms;
+  --xw-release-time: 380ms;
 }
 
 @keyframes xw-arrive {
-  from { opacity: 0; translate: 0 12px; }
-  to { opacity: 1; translate: 0 0; }
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes xw-fade-in {
@@ -723,13 +723,13 @@ button.pf-hero-nft:not(.pf-hero-nft--add):active {
 }
 
 @keyframes xw-dialog-in {
-  from { opacity: 0; translate: 0 12px; }
-  to { opacity: 1; translate: 0 0; }
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.975); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 @keyframes xw-sheet-in {
-  from { opacity: 0.65; transform: translateY(100%); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0.72; transform: translate3d(0, 100%, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes xw-selection {
@@ -811,9 +811,9 @@ button.pf-hero-nft:not(.pf-hero-nft--add):active {
 .xw-boot > span { font: 600 59px "Unbounded", sans-serif; animation: xw-logo-rise 800ms var(--xw-ease-out) both; }
 /* .xw-boot::after { content: ""; width: 24px; height: 24px; border: 2px solid color-mix(in srgb, var(--xlavelia) 14%, transparent); border-top-color: var(--xlavelia); border-radius: 50%; animation: xw-spin 1.1s linear infinite; } */
 
-.page-transition { animation: xw-sheet-in 660ms var(--xw-ease-out); transition: transform 520ms var(--xw-ease-out); }
+.page-transition { animation: xw-sheet-in 540ms var(--xw-ease-out); transition: transform 460ms var(--xw-ease-spring); contain: layout style; will-change: transform; }
 .page-transition--dragging { animation: none; transition: none; }
-.page-transition--closing { animation: none; transition: transform var(--xw-sheet-close, 440ms) cubic-bezier(0.32, 0, 0.67, 0); }
+.page-transition--closing { animation: none; transition: transform var(--xw-sheet-close, 380ms) cubic-bezier(0.32, 0, 0.67, 0); }
 .page-transition__drag-zone:focus-visible { outline: 1px solid var(--xlavelia); outline-offset: -5px; }
 .page-transition__handle { transition: width 440ms var(--xw-ease-spring), background-color 280ms ease; }
 
@@ -831,8 +831,9 @@ button.pf-hero-nft:not(.pf-hero-nft--add):active {
 .hxr-activity, .hxr-games { animation: xw-arrive 700ms var(--xw-ease-out) 220ms backwards; }
 .hxr-games { animation-delay: 290ms; }
 .hxr-account-value, .hxr-feature-value { transition: opacity 300ms ease; }
-.hxr-dot::before, .hmp-games-dot::before { transition: background-color 320ms ease, scale 420ms var(--xw-ease-spring); }
-.hxr-dot.is-active::before, .hmp-games-dot[aria-current="true"]::before { scale: 1.25; }
+.hxr-dot::before { transition: background-color 320ms ease, scale 420ms var(--xw-ease-spring); }
+.hxr-dot.is-active::before { scale: 1.25; }
+.hmp-games-dot::before { transition: background-color 320ms ease; }
 
 .hmp-card, .hmp-head, .hmp-grid > .hmp-tile { animation: none; }
 .hmp-tile-icon, .hmp-tile-cta { transition: translate 440ms var(--xw-ease-spring); }
@@ -871,16 +872,20 @@ button.pf-hero-nft:not(.pf-hero-nft--add):active {
 .hxr-activity, .hxr-games, .hmp-tile, .hmp-close, .svc-tile, .pf-menu-row, .pf-round, .pf-primary, .pf-secondary,
 .pf-hero-action, .cm-mini, .cm-action, .cm-row-main, .nft-cta, .nft-btn, .nft-filter, .nft-seg button,
 .hub-action, .hub-asset-row, .mkt-popular-card, .mkt-heat-card, .mkt-tabs button, .mkt-filters button,
-.swp-submit-btn, .swp-asset-btn, .bp-buy-btn, .bp-case-open-btn) {
-  transition: scale var(--xw-release-time) var(--xw-ease-spring), transform var(--xw-release-time) var(--xw-ease-out), background-color 280ms ease, color 280ms ease, border-color 280ms ease, box-shadow 280ms ease;
+.swp-submit-btn, .swp-asset-btn, .bp-buy-btn, .bp-case-open-btn, .bp-claim-btn,
+.hxr-display-mod, .hxr-display-slot, .hxr-display-done, .hxr-display-reset, .hxr-display-tabs button, .hxr-display-close,
+.xcd3-act, .sav-action-btn, .sav-submit-btn, .px-action-btn, .et-btn-trade, .ht-chart-btn, .ht-duplicate-btn, .ht-close-btn-modal) {
+  transition: scale var(--xw-release-time) var(--xw-ease-spring), transform var(--xw-release-time) var(--xw-ease-spring), background-color 240ms ease, color 240ms ease, border-color 240ms ease, box-shadow 240ms ease;
 }
 
 :is(.wlc-next-btn, .wlc-submit-btn, .wlc-generate-btn, .wlc-eye-btn, .hxr-avatar, .hxr-search, .hxr-gift, .hxr-visibility,
 .hxr-activity, .hxr-games, .hmp-tile, .hmp-close, .svc-tile, .pf-menu-row, .pf-round, .pf-primary, .pf-secondary,
 .pf-hero-action, .cm-mini, .cm-action, .cm-row-main, .nft-cta, .nft-btn, .nft-filter, .nft-seg button,
 .hub-action, .hub-asset-row, .mkt-popular-card, .mkt-heat-card, .mkt-tabs button, .mkt-filters button,
-.swp-submit-btn, .swp-asset-btn, .bp-buy-btn, .bp-case-open-btn):active:not(:disabled):not([aria-disabled="true"]) {
-  scale: 0.967;
+.swp-submit-btn, .swp-asset-btn, .bp-buy-btn, .bp-case-open-btn, .bp-claim-btn,
+.hxr-display-mod, .hxr-display-slot, .hxr-display-done, .hxr-display-reset, .hxr-display-tabs button, .hxr-display-close,
+.xcd3-act, .sav-action-btn, .sav-submit-btn, .px-action-btn, .et-btn-trade, .ht-chart-btn, .ht-duplicate-btn, .ht-close-btn-modal):active:not(:disabled):not([aria-disabled="true"]) {
+  scale: 0.964;
   transition-duration: var(--xw-press-time);
 }
 
@@ -968,24 +973,32 @@ html.xw-reduce-motion *, html.xw-reduce-motion *::before, html.xw-reduce-motion 
 /* ---------- Единый слой оверлеев ---------- */
 
 :is(.bp-overlay, .nft-sheet-wrap, .nft-dialog-wrap, .pf-modal-backdrop, .hmp-overlay) {
-  background: color-mix(in srgb, #050506 74%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, #050506 76%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  will-change: opacity;
 }
 
 .hmp-overlay {
   background: transparent;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+  will-change: auto;
 }
 .hmp-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, .7);
+  background: rgba(0, 0, 0, .72);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
+  will-change: opacity;
 }
 .hmp-card { position: relative; }
+
+:is(.bp-sheet, .nft-sheet, .nft-dialog, .pf-modal, .hmp-card, .hxr-display-shell, .nws-card, .maint-card) {
+  contain: layout style;
+  will-change: transform, opacity;
+}
 
 :is(.bp-sheet, .nft-sheet, .nft-dialog, .pf-modal, .hmp-card) {
   background-color: #151514;

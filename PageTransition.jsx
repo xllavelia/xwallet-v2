@@ -1,18 +1,19 @@
 import { useNavigate } from "react-router-dom";
 import { useRef, useState, useEffect, useCallback } from "react";
 import { useAuthStatus } from "./AuthStatusContext";
+import { haptic } from "./haptic";
 
 // Длительность анимации закрытия — держим в одном месте,
 // чтобы JS (setTimeout перед navigate) и CSS (transition) никогда не рассинхронились
-const CLOSE_DURATION_MS = 440;
+const CLOSE_DURATION_MS = 380;
 
 // Порог свайпа для закрытия
 const CLOSE_DISTANCE_THRESHOLD = 110;
 // Порог скорости (px/ms) — жест засчитывается как "флик"
 const CLOSE_VELOCITY_THRESHOLD = 0.5;
 // Сопротивление драгу (0..1) — чем меньше, тем "тяжелее" тянется лист
-const DRAG_RESISTANCE = 0.62;
-const MAX_DRAG_OFFSET = 420;
+const DRAG_RESISTANCE = 0.65;
+const MAX_DRAG_OFFSET = 440;
 
 function PageTransition({ children }) {
   const navigate = useNavigate();
@@ -20,9 +21,10 @@ function PageTransition({ children }) {
   const closeDuration = reducedMotion ? 0 : CLOSE_DURATION_MS;
   const suppressClick = useRef(false);
 
+  const sheetRef = useRef(null);
   const dragZoneRef = useRef(null);
 
-  // Вся физика жеста живёт в рефах — не дёргаем рендер на каждый touchmove
+  // Вся физика жеста живёт в рефах — не дёргаем React-рендер на каждый touchmove
   const startY = useRef(0);
   const lastY = useRef(0);
   const lastTime = useRef(0);
@@ -30,18 +32,24 @@ function PageTransition({ children }) {
   const offsetRef = useRef(0);
   const draggingRef = useRef(false);
   const closingRef = useRef(false);
+  const thresholdCrossedRef = useRef(false);
+  const rafRef = useRef(0);
   const closeTimeoutRef = useRef(null);
 
-  const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [closing, setClosing] = useState(false);
 
-  // Чистим отложенный navigate(-1), если компонент размонтируется раньше времени
+  const applySheetTransform = useCallback((y) => {
+    const el = sheetRef.current;
+    if (!el) return;
+    el.style.transform = y === 0 ? "" : `translate3d(0, ${y.toFixed(1)}px, 0)`;
+  }, []);
+
+  // Чистим отложенный navigate(-1) и rAF, если компонент размонтируется раньше времени
   useEffect(() => {
     return () => {
-      if (closeTimeoutRef.current) {
-        clearTimeout(closeTimeoutRef.current);
-      }
+      if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
   }, []);
 
@@ -49,19 +57,26 @@ function PageTransition({ children }) {
     if (closingRef.current) return;
     closingRef.current = true;
     draggingRef.current = false;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    }
     setDragging(false);
     setClosing(true);
+    haptic("light");
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    offsetRef.current = window.innerHeight;
-    setOffset(window.innerHeight);
+    const targetY = window.innerHeight || 900;
+    offsetRef.current = targetY;
+    applySheetTransform(targetY);
     closeTimeoutRef.current = setTimeout(() => navigate(destination), closeDuration);
-  }, [navigate, closeDuration]);
+  }, [navigate, closeDuration, applySheetTransform]);
 
   const handleTouchStart = useCallback((event) => {
     if (closingRef.current) return;
 
     draggingRef.current = true;
     suppressClick.current = false;
+    thresholdCrossedRef.current = false;
     setDragging(true);
 
     const clientY = event.touches ? event.touches[0].clientY : event.clientY;
@@ -83,8 +98,6 @@ function PageTransition({ children }) {
     const deltaY = clientY - lastY.current;
     const deltaTime = now - lastTime.current;
 
-    // Сглаживаем скорость (экспоненциальное скользящее среднее),
-    // чтобы один дрожащий фрейм не решал, закрывать лист или нет
     if (deltaTime > 0) {
       const instantVelocity = deltaY / deltaTime;
       velocity.current = velocity.current * 0.7 + instantVelocity * 0.3;
@@ -96,18 +109,35 @@ function PageTransition({ children }) {
     const distance = clientY - startY.current;
     if (Math.abs(distance) > 5) suppressClick.current = true;
 
-    // Тянуть можно только вниз; на движение вверх лист не реагирует
     const resistedOffset =
       distance > 0 ? Math.min(distance * DRAG_RESISTANCE, MAX_DRAG_OFFSET) : 0;
 
     offsetRef.current = resistedOffset;
-    setOffset(resistedOffset);
-  }, []);
+
+    const crossed = resistedOffset > CLOSE_DISTANCE_THRESHOLD;
+    if (crossed !== thresholdCrossedRef.current) {
+      thresholdCrossedRef.current = crossed;
+      if (crossed) haptic("light");
+    }
+
+    if (!rafRef.current) {
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = 0;
+        if (!closingRef.current) {
+          applySheetTransform(offsetRef.current);
+        }
+      });
+    }
+  }, [applySheetTransform]);
 
   const handleTouchEnd = useCallback(() => {
     if (!draggingRef.current || closingRef.current) return;
 
     draggingRef.current = false;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    }
     setDragging(false);
 
     const shouldClose =
@@ -121,18 +151,22 @@ function PageTransition({ children }) {
 
     // Свайп был слишком слабым — плавно возвращаем на место
     offsetRef.current = 0;
-    setOffset(0);
-  }, [closePage]);
+    applySheetTransform(0);
+  }, [closePage, applySheetTransform]);
 
   const handleTouchCancel = useCallback(() => {
     if (!draggingRef.current || closingRef.current) return;
     draggingRef.current = false;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    }
     suppressClick.current = true;
     velocity.current = 0;
     offsetRef.current = 0;
     setDragging(false);
-    setOffset(0);
-  }, []);
+    applySheetTransform(0);
+  }, [applySheetTransform]);
 
   useEffect(() => {
     const dragZone = dragZoneRef.current;
@@ -159,12 +193,11 @@ function PageTransition({ children }) {
       window.removeEventListener("mousemove", handleTouchMove);
       window.removeEventListener("mouseup", handleTouchEnd);
     };
-    // handleTouchStart/Move/End стабильны за счёт useCallback,
-    // так что слушатели вешаются один раз и не пересоздаются на каждый рендер
   }, [handleTouchStart, handleTouchMove, handleTouchEnd, handleTouchCancel]);
 
   return (
     <div
+      ref={sheetRef}
       className={[
         "page-transition",
         dragging && "page-transition--dragging",
@@ -173,9 +206,7 @@ function PageTransition({ children }) {
         .filter(Boolean)
         .join(" ")}
       style={{
-        transform: `translateY(${offset}px)`,
         "--xw-sheet-close": `${closeDuration}ms`,
-        // Пропускаем клики сквозь лист во время анимации закрытия
         pointerEvents: closing ? "none" : undefined,
       }}
     >

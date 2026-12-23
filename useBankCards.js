@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { authFetch } from "./apiClient";
+import { authFetch, pollWhenVisible } from "./apiClient";
 
 const ACCOUNTS_CHANGED = "xw-accounts-changed";
 
@@ -22,10 +22,10 @@ function useBankCards() {
 
   useEffect(() => {
     refresh();
-    const timer = setInterval(refresh, 20000);
+    const stopPolling = pollWhenVisible(refresh, 20000);
     window.addEventListener(ACCOUNTS_CHANGED, refresh);
     return () => {
-      clearInterval(timer);
+      stopPolling();
       window.removeEventListener(ACCOUNTS_CHANGED, refresh);
     };
   }, [refresh]);

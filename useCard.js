@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { authFetch } from "./apiClient";
+import { authFetch, pollWhenVisible } from "./apiClient";
 
 function useCard() {
   var [card, setCard] = useState({
@@ -24,8 +24,7 @@ function useCard() {
 
   useEffect(function () {
     refresh();
-    var iv = setInterval(refresh, 20000);
-    return function () { clearInterval(iv); };
+    return pollWhenVisible(refresh, 20000);
   }, [refresh]);
 
   return { card: card, isLoading: isLoading, refresh: refresh };

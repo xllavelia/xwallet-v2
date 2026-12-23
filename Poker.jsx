@@ -599,7 +599,7 @@ export default function Poker() {
               <Icon name="back" size={18} />
             </button>
             <div className="pk-title-wrap">
-              <span className="pk-kicker">XAVERO PRIVATE ROOM</span>
+              <span className="pk-kicker">Poker</span>
               <h1 className="pk-title">Texas Hold'em</h1>
             </div>
           </div>
@@ -626,9 +626,9 @@ export default function Poker() {
         >
           <div className="pk-hero-ambient" aria-hidden="true" />
           <div className="pk-hero-copy">
-            <span className="pk-kicker">NO-LIMIT HOLD'EM</span>
-            <h2 className="pk-hero-heading">Play the Table.</h2>
-            <p className="pk-hero-desc">Paced bots · 60s Fold Undo · Live rooms</p>
+            <span className="pk-kicker">HOLD'EM</span>
+            <h2 className="pk-hero-heading">Play now.</h2>
+            <p className="pk-hero-desc">Live and local rooms</p>
           </div>
           <div className="pk-hero-visual" aria-hidden="true">
             <div className="pk-hero-cards">

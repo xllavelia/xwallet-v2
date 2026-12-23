@@ -2114,8 +2114,6 @@ font-family: 'Unbounded';
 
 .et-btn-trade.long, .et-btn-trade.short {
    background: #1c1c1c;
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
 
   /* border: 1px solid #101010;*/
   border: 1px solid rgba(255, 255, 255, 0.05);
@@ -2337,9 +2335,7 @@ border: 1px solid  var(--xlavelia);
 }
 
 .btn-short, .btn-long {
-background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
+background: rgba(255, 255, 255, 0.06);
   color: var(--xlavelia);
 }
 

@@ -27,6 +27,7 @@ function AdminPanel() {
   var [balanceInput, setBalanceInput] = useState("");
   var [lavxInput, setLavxInput] = useState("");
   var [statusToGrant, setStatusToGrant] = useState(STATUS_OPTIONS[0]);
+  var [voucherTierToGrant, setVoucherTierToGrant] = useState("light");
   var [toast, setToast] = useState(null);
   var [isBusy, setIsBusy] = useState(false);
   var [adminOverlay, setAdminOverlay] = useState(null);
@@ -290,6 +291,23 @@ function AdminPanel() {
       pushToast("LAVX updated");
       refreshAll();
     } catch (err) { pushToast(err.message); } finally { setIsBusy(false); }
+  }
+
+  async function handleGrantVoucher() {
+    if (!selectedPlayerId || isBusy) return;
+    setIsBusy(true);
+    try {
+      await authFetch("/admin/users/grant-voucher", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ playerId: selectedPlayerId, tier: voucherTierToGrant })
+      });
+      pushToast("Granted " + voucherTierToGrant + " voucher gift");
+    } catch (err) {
+      pushToast(err.message || "Failed to grant voucher");
+    } finally {
+      setIsBusy(false);
+    }
   }
 
   async function handleGrantStatus() {
@@ -638,6 +656,18 @@ function AdminPanel() {
                   {STATUS_OPTIONS.map(function (s) { return <option key={s} value={s}>{s}</option>; })}
                 </select>
                 <button className="adm-control-btn" disabled={isBusy} onClick={handleGrantStatus}>Grant</button>
+              </div>
+            </div>
+
+            <div className="adm-control-group">
+              <span className="adm-control-label">Grant Voucher Gift</span>
+              <div className="adm-control-row">
+                <select className="adm-control-select" value={voucherTierToGrant} onChange={(e) => setVoucherTierToGrant(e.target.value)}>
+                  <option value="light">Light Gift</option>
+                  <option value="medium">Medium Gift</option>
+                  <option value="heavy">Heavy Gift</option>
+                </select>
+                <button className="adm-control-btn" disabled={isBusy} onClick={handleGrantVoucher}>Send</button>
               </div>
             </div>
 

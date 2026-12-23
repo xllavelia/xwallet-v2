@@ -414,6 +414,89 @@ const ICONS = {
       <path d="M9.5 9.5 11.5 12l-2 2.5L7.5 12Z" />
     </>
   ),
+  network: (
+    <>
+  <rect x="3.5" y="4" width="17" height="16" rx="2.5" />
+      <path d="M7 8.5h10M7 12h6M7 15.5h10" />
+    </>
+  ),
+  markets: (
+    <>
+      <path d="M6 4v4M6 16.5V20M12 3.5V8M12 15v4M18 6.5V10M18 15.5V20" />
+      <rect x="4" y="8" width="4" height="8.5" rx="1.3" />
+      <rect x="10" y="8" width="4" height="7" rx="1.3" />
+      <rect x="16" y="10" width="4" height="5.5" rx="1.3" />
+    </>
+  ),
+  crypto: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M9.2 8h4a2 2 0 0 1 0 4H9.2m0 0h4.6a2.2 2.2 0 0 1 0 4.4H9.2M9.2 8v8.4M11.2 6v2M11.2 16.4v1.8" />
+    </>
+  ),
+  savings: (
+    <>
+      <path d="M18 5.5c-1.3 0-2.5 1.2-2.8 1.9-3.2-1.3-8.9-.3-9.8 3.2-.4 1.5 0 2.9.9 3.9.3.4.4.9.4 1.4v2.6a1 1 0 0 0 1 1h2.2a1 1 0 0 0 1-1v-1.2h2.2v1.2a1 1 0 0 0 1 1h2.2a1 1 0 0 0 1-1v-2.1c.9-.6 1.6-1.4 1.9-2.4h1.8v-4.4h-1.8c-.2-.6-.5-1.1-.9-1.5V5.5Z" />
+      <path d="M3 10.5v.5a2 2 0 0 0 2 2h.8" />
+      <circle cx="15.8" cy="11.2" r="1" fill="currentColor" stroke="none" />
+    </>
+  ),
+  mining: (
+    <>
+      <path d="M14.531 12.469 6.619 20.38a1 1 0 1 1-3-3l7.912-7.912" />
+      <path d="M15.686 4.314A12.5 12.5 0 0 0 5.461 2.958 1 1 0 0 0 5.58 4.71a22 22 0 0 1 6.318 3.393" />
+      <path d="M17.7 3.7a1 1 0 0 0-1.4 0l-4.6 4.6a1 1 0 0 0 0 1.4l2.6 2.6a1 1 0 0 0 1.4 0l4.6-4.6a1 1 0 0 0 0-1.4Z" />
+      <path d="M19.686 8.314a12.501 12.501 0 0 1 1.356 10.225 1 1 0 0 1-1.751-.119 22 22 0 0 0-3.393-6.319" />
+    </>
+  ),
+  profile: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="9.8" r="2.9" />
+      <path d="M6.5 18.4c1.3-2.2 3.2-3.4 5.5-3.4s4.2 1.2 5.5 3.4" />
+    </>
+  ),
+  services: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="m15.2 8.8-1.9 4.5-4.5 1.9 1.9-4.5 4.5-1.9Z" />
+      <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
+    </>
+  ),
+  poker: (
+    <>
+      <rect x="6" y="3.5" width="12" height="17" rx="2.2" />
+      <path d="M12 8c-1.4 1.5-3 2.5-3 4.1a1.9 1.9 0 0 0 3 1.5l-.6 2.2h1.2l-.6-2.2a1.9 1.9 0 0 0 3-1.5c0-1.6-1.6-2.6-3-4.1Z" />
+    </>
+  ),
+  voucher: (
+    <>
+    <svg xmlns="http://www.w3.org/2000/svg"  viewBox="0 0 24 24"><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></g></svg>
+    </>
+  ),
+  battlepass: (
+    <>
+      <circle cx="12" cy="9" r="5.5" />
+      <path d="M8.6 13.6 7.2 20.2l4.8-2.4 4.8 2.4-1.4-6.6" />
+      <path d="m12 6.3 1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3Z" />
+    </>
+  ),
+  prime: (
+    <>
+      <path d="M4.2 8.3 7.8 11.6 12 5.2l4.2 6.4 3.6-3.3-1.6 9.4H5.8L4.2 8.3Z" />
+      <path d="M6.2 20.5h11.6" />
+      <circle cx="4.2" cy="8.3" r=".9" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="5.2" r=".9" fill="currentColor" stroke="none" />
+      <circle cx="19.8" cy="8.3" r=".9" fill="currentColor" stroke="none" />
+    </>
+  ),
+  p2p: (
+    <>
+      <circle cx="5.2" cy="7" r="2.3" />
+      <circle cx="18.8" cy="17" r="2.3" />
+      <path d="M7.8 7h8.4M13.6 4.4 16.2 7l-2.6 2.6M16.2 17H7.8M10.4 14.4 7.8 17l2.6 2.6" />
+    </>
+  ),
 };
 
 export function Icon({ name, size, strokeWidth = 1.8, className, ...props }) {

@@ -17,9 +17,10 @@ import { ACTION_MAP, PREFS_EVENT, readHomeActions } from "./homeDisplayPrefs";
 import { RewardsPickerModal, MiniGamesModal } from "./HomePickers";
 import NewsOverlay from "./NewsOverlay";
 import { Icon } from "./icons";
+import { haptic } from "./haptic";
 
 // git add .
-// git commit -m "create news, recap send"
+// git commit -m "remake voucher!"
 // git push -u origin main 
 
 // вдруг понадобится -  http://localhost:5173/ id 000000 pass 123123 (test accaunt)
@@ -127,10 +128,10 @@ function Home() {
       return {
         kind: mod.icon,
         label: mod.label,
-        onClick: () => (mod.id === "create" ? openNewAccount() : navigate(mod.path)),
+        onClick: () => { haptic("light"); mod.id === "create" ? openNewAccount() : navigate(mod.path); },
       };
     }),
-    { kind: viewMode === "grid" ? "expand" : "grid", label: "View", onClick: toggleView },
+    { kind: viewMode === "grid" ? "expand" : "grid", label: "View", onClick: () => { haptic("light"); toggleView(); } },
   ];
 
   // Пока открыт оверлей карты, Home inert и виден лишь сквозь blur фона: приход данных
@@ -163,7 +164,7 @@ function Home() {
           <button type="button" className="hxr-search" onClick={() => navigate("/services")}>
             <Icon name="search" /><span>Search</span>
           </button>
-          <button type="button" className="hxr-gift" onClick={() => setPicker("rewards")} aria-label="Rewards and vouchers">
+          <button type="button" className="hxr-gift" onClick={() => { haptic("light"); setPicker("rewards"); }} aria-label="Rewards and vouchers">
             <Icon name="gift" />
           </button>
         </header>
@@ -203,7 +204,7 @@ function Home() {
             </span>
             <ActivityArt />
           </button>
-          <button type="button" className="hxr-games" onClick={() => setPicker("games")}>
+          <button type="button" className="hxr-games" onClick={() => { haptic("light"); setPicker("games"); }}>
             <span className="hxr-feed-copy">
               <span className="hxr-feed-title">Mini games</span>
               <span className="hxr-feed-caption">Empire, Pixel and more</span>

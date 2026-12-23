@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
-import { API_BASE } from "./apiClient";
+import React, { useState, useEffect } from "react";
+import { API_BASE, pollWhenVisible } from "./apiClient";
 
 function formatUntil(iso) {
   if (!iso) return "";
@@ -11,12 +11,11 @@ function formatUntil(iso) {
 function MaintenanceOverlay() {
   var [active, setActive] = useState(false);
   var [until, setUntil] = useState("");
-  var timerRef = useRef(null);
 
   useEffect(function () {
     var alive = true;
 
-       function check() {
+    function check() {
       var token = localStorage.getItem("xw_token");
       var headers = {};
       if (token) headers["Authorization"] = "Bearer " + token;
@@ -33,13 +32,13 @@ function MaintenanceOverlay() {
         })
         .catch(function () {});
     }
-    
+
     check();
-    timerRef.current = setInterval(check, 20000);
+    var stopPolling = pollWhenVisible(check, 20000);
 
     return function () {
       alive = false;
-      if (timerRef.current) clearInterval(timerRef.current);
+      stopPolling();
     };
   }, []);
 

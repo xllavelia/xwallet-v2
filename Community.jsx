@@ -571,7 +571,7 @@ export default function Community() {
           aria-label="Xavero Telegram channel"
         >
           <span className="cm-channel-art" aria-hidden="true">
-            <ProfileIcon name="send" />
+            <ProfileIcon name="telegram" />
           </span>
           <span className="cm-channel-copy">
             <span className="cm-channel-label">Telegram</span>

@@ -2012,11 +2012,11 @@ border: none;
   cursor: pointer;
 }
 .hmp-games-nav[aria-disabled="true"] { opacity: 0.35; cursor: default; }
-.hmp-games-dots { display: flex; align-items: center; gap: 2px; }
+.hmp-games-dots { display: flex; align-items: center; gap: 0; }
 .hmp-games-dot {
   display: grid;
   place-items: center;
-  width: 32px;
+  width: 22px;
   height: 32px;
   padding: 0;
   border: none;
@@ -2026,14 +2026,13 @@ border: none;
 }
 .hmp-games-dot::before {
   content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
   background: rgba(240, 241, 243, 0.3);
-  transition: width 0.16s, background 0.16s;
+  transition: background-color 0.2s ease;
 }
 .hmp-games-dot[aria-current="true"]::before {
-  width: 18px;
   background: var(--xlavelia, #f0f1f2);
 }
 .hmp-card button:focus-visible,

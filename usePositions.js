@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { authFetch } from "./apiClient";
+import { authFetch, pollWhenVisible } from "./apiClient";
 
 function usePositionsRemote() {
   var [positions, setPositions] = useState([]);
@@ -18,8 +18,7 @@ function usePositionsRemote() {
 
   useEffect(function () {
     refresh();
-    var iv = setInterval(refresh, 10000);
-    return function () { clearInterval(iv); };
+    return pollWhenVisible(refresh, 10000);
   }, [refresh]);
 
   return { positions: positions, isLoading: isLoading, refresh: refresh };

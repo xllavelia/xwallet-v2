@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { authFetch } from "./apiClient";
+import { authFetch, pollWhenVisible } from "./apiClient";
 
 function useWalletBalance() {
 var [wallet, setWallet] = useState({
@@ -33,19 +33,11 @@ var [wallet, setWallet] = useState({
   useEffect(function () {
     refresh();
 
-    var iv = setInterval(refresh, 10000);
-
-    function onVisibilityChange() {
-      if (document.visibilityState === "visible") {
-        refresh();
-      }
-    }
-    document.addEventListener("visibilitychange", onVisibilityChange);
+    var stopPolling = pollWhenVisible(refresh, 10000);
     window.addEventListener("xw-accounts-changed", refresh);
 
     return function () {
-      clearInterval(iv);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
+      stopPolling();
       window.removeEventListener("xw-accounts-changed", refresh);
     };
   }, [refresh]);

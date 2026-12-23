@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuthStatus } from "./AuthStatusContext";
 import { Icon } from "./icons";
+import { haptic } from "./haptic";
 
 // Пути — сверь с App.jsx. Если роут называется иначе, поправь только здесь.
 var REWARDS_ROUTES = {
@@ -87,12 +88,12 @@ function PickerShell(props) {
     <div className={"hmp-overlay" + (props.games ? " hmp-overlay--games" : "")} onClick={props.onClose}>
       <motion.div className="hmp-backdrop" aria-hidden="true"
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-        transition={{ duration: reducedMotion ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }} />
+        transition={{ duration: reducedMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }} />
       <motion.div
-        initial={reducedMotion ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: reducedMotion ? 0 : 8 }}
-        transition={{ duration: reducedMotion ? 0 : 0.42, ease: [0.22, 1, 0.36, 1] }}
+        initial={reducedMotion ? false : { opacity: 0, scale: 0.94, y: 18 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: reducedMotion ? 0 : 10, transition: { duration: reducedMotion ? 0 : 0.18, ease: [0.32, 0, 0.67, 0] } }}
+        transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 390, damping: 28, mass: 0.85 }}
         ref={dialogRef}
         className={"hmp-card" + (props.games ? " hmp-card--games" : "")}
         role="dialog"
@@ -117,7 +118,11 @@ function PickerShell(props) {
 
 function Tile(props) {
   return (
-    <button type="button" className={"hmp-tile" + (props.hero ? " hero" : "") + (props.tone ? " " + props.tone : "")} onClick={props.onGo}>
+    <button
+      type="button"
+      className={"hmp-tile" + (props.hero ? " hero" : "") + (props.tone ? " " + props.tone : "")}
+      onClick={() => { haptic("light"); props.onGo(); }}
+    >
       {props.hero && <span className="hmp-shine"></span>}
       <span className="hmp-tile-icon">{props.icon}</span>
       <span className="hmp-tile-name">{props.name}</span>
@@ -219,7 +224,7 @@ export function MiniGamesModal(props) {
   function syncPage() {
     const viewport = viewportRef.current;
     if (!viewport.clientWidth) return;
-    const page = Math.max(0, Math.min(1, Math.round(viewport.scrollLeft / viewport.clientWidth)));
+    const page = Math.max(0, Math.min(2, Math.round(viewport.scrollLeft / viewport.clientWidth)));
     if (page === activePageRef.current) return;
     // Фокус не должен оставаться на слайде, который становится недоступным.
     if (viewport.children[activePageRef.current]?.contains(document.activeElement)) {
