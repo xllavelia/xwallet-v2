@@ -1196,6 +1196,11 @@
   gap: 6px;
 }
 
+.xv-reveal-key {
+  border: 1px solid rgba(240, 223, 173, 0.28);
+  background: #141414;
+}
+
 .xv-reveal-card-swatch {
   width: 160px;
   height: 96px;

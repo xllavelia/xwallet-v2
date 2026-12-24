@@ -23,6 +23,7 @@ var GAMES_ROUTES = {
   trade: "/trade",
   slots: "/slots",
   mine: "/mining",
+  sync: "/sync",
 };
 
 // ===================== ОБЩАЯ КОРЗИНА МОДАЛКИ =====================
@@ -255,7 +256,7 @@ export function MiniGamesModal(props) {
   return (
     <PickerShell
       title="Mini Games"
-      subtitle="Nine ways to play and grow your balance"
+      subtitle="Ten ways to play and grow your balance"
       onClose={props.onClose}
       games
     >
@@ -312,6 +313,7 @@ export function MiniGamesModal(props) {
             <div className="hmp-grid hmp-games-grid">
               <Tile tone="cyan" icon={<Icon name="trade" size={20} />} name="Trade" desc="Charts & orders" onGo={() => go(GAMES_ROUTES.trade)} />
               <Tile tone="cyan" icon={<Icon name="mine" size={20} />} name="Mine" desc="Server and power" onGo={() => go(GAMES_ROUTES.mine)} />
+              <Tile tone="violet" icon={<Icon name="sync" size={20} />} name="Sync" desc="API nodes & plugins" onGo={() => go(GAMES_ROUTES.sync)} />
             </div>
           </div>
         </div>

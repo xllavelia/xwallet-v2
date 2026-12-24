@@ -153,8 +153,8 @@
   flex-shrink: 0;
   overflow: hidden;
   border-radius: 50%;
-background-color: var(--xlavelia);
-  color: var(--pf-ink);
+background-color: #1c1c1c;
+  color: var(--xlavelia);
   font-weight: 600;
 }
 

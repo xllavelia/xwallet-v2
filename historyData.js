@@ -12,7 +12,7 @@ const SOURCES = {
   all: "All", trades: "Trades", transfers: "Transfers", crypto: "Crypto", nft: "NFT",
   markets: "Markets", tickets: "Tickets", games: "Games", blackjack: "Black Jack", poker: "Poker", daily: "Daily",
   battlepass: "Battle Pass", cases: "Cases", quests: "Quests",
-  savings: "Savings", cashback: "Cashback", promo: "Vouchers", mining: "Mining"
+  savings: "Savings", cashback: "Cashback", promo: "Vouchers", mining: "Mining", sync: "Sync"
 };
 const REQUIRED = ["activity", "positions", "closed", "transfers", "crypto", "savings"];
 const num = value => Number.isFinite(Number(value)) ? Number(value) : 0;
@@ -39,6 +39,9 @@ function duration(start, end) {
 function amountText(event) {
   if (event.asset === "USD" || event.asset === "USDT") return signedMoney(event.amount);
   if (event.asset === "voucher") return money(event.amount) + " voucher";
+  if (event.asset === "MODULE") return "1 module";
+  if (event.asset === "PLUGIN") return "1 plugin";
+  if (event.asset === "KEY") return "1 API key";
   if (event.asset === "cosmetic") return event.facts?.find(row => row.label === "Reward")?.value || "Profile look";
   if (event.asset === "case" || event.asset === "status") return event.asset === "case" ? "Case" : "Status";
   return (event.amount > 0 ? "+" : "") + fmtNum(event.amount) + " " + event.asset;
@@ -128,7 +131,11 @@ function tradeEvent(item, livePrice) {
 
 function buildActivity(data) {
   if (!data) return [];
-  const events = [...((data.activity && data.activity.events) || [])].map(event => event.source === "nft" || event.asset === "NFT" ? { ...event, nav: null } : event);
+  const events = [...((data.activity && data.activity.events) || [])].map(event => {
+    if (event.source === "nft" || event.asset === "NFT") return { ...event, nav: null };
+    if (event.source === "sync") return { ...event, nav: event.nav || { path: "/sync" } };
+    return event;
+  });
   (data.closed || []).forEach(item => {
     events.push(tradeEvent(item));
     if (num(item.cashbackAwarded) > 0) events.push({

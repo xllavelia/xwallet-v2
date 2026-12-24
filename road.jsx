@@ -78,6 +78,7 @@ const NftUpgrade = lazy(() => import("./NftUpgrade"));
 const NftMerge = lazy(() => import("./NftMerge"));
 const AdminPanel = lazy(() => import("./AdminPanel"));
 const Ecosystem = lazy(() => import("./Ecosystem"));
+const Sync = lazy(() => import("./Sync"));
 
 
 const routeElement = Component => (
@@ -142,6 +143,7 @@ const islandRoutes = [
   { path: "nft/upgrade", element: routeElement(NftUpgrade) },
   { path: "nft/merge", element: routeElement(NftMerge) },
   { path: "ecosystem", element: routeElement(Ecosystem) },
+  { path: "sync", element: routeElement(Sync) },
 
 ];
 

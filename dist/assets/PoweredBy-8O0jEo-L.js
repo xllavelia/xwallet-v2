@@ -1,0 +1,1 @@
+import{j as e}from"./vendor-react-BhwmZDkK.js";function s({tone:r="dark"}){return e.jsx("div",{className:"powered-by powered-by--"+r,role:"contentinfo","aria-label":"Created by xlavelia",children:e.jsxs("span",{className:"powered-by-text",children:["Created by ",e.jsx("strong",{children:"xlavelia"})]})})}export{s as P};

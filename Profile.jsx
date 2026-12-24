@@ -9,6 +9,7 @@ import { useNftState } from "./useNft";
 import { IconBack } from "./marketsShared";
 import { LoadingState } from "./LoadingState";
 import { clearHistoryVisibility } from "./HistoryShared";
+import PoweredBy from "./PoweredBy";
 
 const FRIEND_LABELS = { none: "Add friend", incoming: "Accept request", outgoing: "Request sent", friend: "Friends" };
 const VIEW_TITLES = { edit: "Edit profile", security: "Password & security", settings: "Settings" };
@@ -637,6 +638,7 @@ export default function Profile() {
           </section>
 
           <footer className="pf-footer">xwallet · English</footer>
+          <PoweredBy />
         </div>
       ) : null}
 

@@ -49,6 +49,7 @@ const CATEGORY_META = {
   cases: { label: "Cases", icon: "box", color: "#b9a7e8" },
   quests: { label: "Quests", icon: "star", color: "#f0dfad" },
   mining: { label: "Mining", icon: "server", color: "#9db8e8" },
+  sync: { label: "Sync", icon: "sync", color: "#7dd3fc" },
 };
 const FALLBACK_COLORS = ["#f0dfad", "#9db8e8", "#b9a7e8", "#8fd6c0", "#e8a0a8", "#e8c27a"];
 

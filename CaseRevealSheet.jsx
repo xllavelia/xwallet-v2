@@ -128,7 +128,7 @@ export default function CaseRevealSheet({ open, item, catalog, onClose, onOpen }
                                     className={"bp-reel-item" + (done && index === WINNER ? " is-winner" : "")}
                                     key={index}
                                 >
-                                    <span className="bp-reel-kind">{bpCosmeticId(entry) ? (entry.cosmeticKind || bpCosmeticId(entry).split("-")[0]).toUpperCase() : entry.kind.toUpperCase()}</span>
+                                    <span className="bp-reel-kind">{bpCosmeticId(entry) ? (entry.cosmeticKind || bpCosmeticId(entry).split("-")[0]).toUpperCase() : entry.kind === "api_key" ? "SYNC KEY" : entry.kind.toUpperCase()}</span>
                                     <CosmeticRewardArt reward={entry} />
                                     <b>{bpRewardText(entry)}</b>
                                 </div>

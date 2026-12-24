@@ -1,0 +1,47 @@
+/* Тихая подпись «Created by xlavelia» внизу страниц (настройки, ecosystem). */
+.powered-by {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 14px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  font-family: inherit;
+  color: rgba(244, 242, 236, 0.18);
+  user-select: none;
+}
+
+.powered-by-text {
+  font-size: 8px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  text-transform: lowercase;
+  white-space: nowrap;
+}
+
+.powered-by-text strong {
+  font-weight: 500;
+  color: rgba(244, 242, 236, 0.26);
+}
+
+/* Тёмная страница экосистемы: подпись под футером, по центру ширины макета. */
+.powered-by--ecosystem {
+  padding: 2px 22px calc(18px + env(safe-area-inset-bottom, 0px));
+  color: rgba(243, 228, 204, 0.2);
+}
+
+.powered-by--ecosystem .powered-by-text strong {
+  color: rgba(243, 228, 204, 0.3);
+}
+
+@media (max-width: 759px) {
+  .powered-by {
+    padding-top: 10px;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .powered-by-text {
+    font-size: 7px;
+    letter-spacing: 0.1em;
+  }
+}

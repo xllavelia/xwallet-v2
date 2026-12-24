@@ -497,6 +497,14 @@ const ICONS = {
       <path d="M7.8 7h8.4M13.6 4.4 16.2 7l-2.6 2.6M16.2 17H7.8M10.4 14.4 7.8 17l2.6 2.6" />
     </>
   ),
+  sync: (
+    <>
+      <path d="M20 11a8 8 0 0 0-14.3-4.9L4 8" />
+      <path d="M4 4v4h4" />
+      <path d="M4 13a8 8 0 0 0 14.3 4.9L20 16" />
+      <path d="M20 20v-4h-4" />
+    </>
+  ),
 };
 
 export function Icon({ name, size, strokeWidth = 1.8, className, ...props }) {

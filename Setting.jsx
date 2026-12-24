@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAccount, updateUsername, changePassword, deleteAccount } from "./useAccount";
 import { useBattlePass } from "./useBattlePass";
+import PoweredBy from "./PoweredBy";
 
 
 const Setting = () => {
@@ -502,6 +503,8 @@ return (
         </div>
 
       </footer>
+
+      <PoweredBy />
 
     </div>
 

@@ -33,6 +33,8 @@ const ACTION_CATALOG = [
   { id: "promocode", label: "Promo Code", icon: "tag", path: "/promocode" },
   { id: "accounts", label: "Accounts", icon: "wallet", path: "/balancecard" },
   { id: "p2p", label: "P2P Market", icon: "p2p", path: "/p2p" },
+  { id: "sync", label: "Sync", icon: "sync", path: "/sync" },
+  { id: "syncguide", label: "Sync Guide", icon: "book", path: "/sync?guide=1" },
 ];
 
 const ACTION_MAP = Object.fromEntries(ACTION_CATALOG.map(item => [item.id, item]));

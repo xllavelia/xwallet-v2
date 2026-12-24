@@ -1,5 +1,7 @@
 // Shared formatting & visual descriptors for Xavero Vouchers
 
+import { getModuleBlueprint, RARITIES, YIELD_TYPES } from "./syncCatalog";
+
 export const TIER_META = {
   light: {
     key: "light",
@@ -38,25 +40,28 @@ export const TIER_META = {
 
 export const GIFT_ODDS = {
   light: [
-    { label: "Zero-fee trades", range: "2 / 3 / 4 days", pct: "26%" },
-    { label: "USDT credit", range: "$5 / $10 / $15", pct: "24%" },
+    { label: "Zero-fee trades", range: "2 / 3 / 4 days", pct: "28%" },
+    { label: "Sync API key", range: "Common module", pct: "2%" },
+    { label: "USDT credit", range: "$5 / $10 / $15", pct: "22%" },
     { label: "Referral XP", range: "+10 / +20 XP", pct: "20%" },
-    { label: "Random NFT", range: "Common", pct: "15%" },
-    { label: "Company stock", range: "$10 – $20", pct: "15%" },
+    { label: "Random NFT", range: "Common", pct: "14%" },
+    { label: "Company stock", range: "$10 – $20", pct: "14%" },
   ],
   medium: [
-    { label: "Zero-fee trades", range: "3 / 5 / 7 days", pct: "26%" },
-    { label: "USDT credit", range: "$10 / $17 / $25", pct: "24%" },
-    { label: "Referral XP", range: "+17 / +34 XP", pct: "20%" },
-    { label: "Random NFT", range: "Uncommon", pct: "15%" },
-    { label: "Company stock", range: "$17 – $35", pct: "15%" },
+    { label: "Zero-fee trades", range: "3 / 5 / 7 days", pct: "30%" },
+    { label: "Sync API key", range: "Rare / Epic module", pct: "2%" },
+    { label: "USDT credit", range: "$10 / $17 / $25", pct: "22%" },
+    { label: "Referral XP", range: "+17 / +34 XP", pct: "18%" },
+    { label: "Random NFT", range: "Uncommon", pct: "14%" },
+    { label: "Company stock", range: "$17 – $35", pct: "14%" },
   ],
   heavy: [
     { label: "USDT credit", range: "$50 / $100 / $200", pct: "38%" },
+    { label: "Sync API key", range: "Mythic / Legendary", pct: "4%" },
     { label: "BP Card Design", range: "Or $300 USDT", pct: "28%" },
-    { label: "NFT drop", range: "Epic / Mythic", pct: "16%" },
+    { label: "NFT drop", range: "Epic / Mythic", pct: "14%" },
     { label: "Zero-fee trades", range: "14 / 21 days", pct: "10%" },
-    { label: "Company stock", range: "$50 – $100", pct: "8%" },
+    { label: "Company stock", range: "$50 – $100", pct: "6%" },
   ],
 };
 
@@ -303,6 +308,28 @@ export function describeVoucher(v) {
         valueLabel: "+" + pct + "% XP",
         shortDesc: "Extra Battle Pass XP while active",
         bannerVariant: "xp",
+      };
+    }
+    case "module_key": {
+      const bp = getModuleBlueprint(meta.catalogId);
+      const name = bp?.name || meta.name || String(meta.catalogId || "SYNC").toUpperCase();
+      const code = bp?.code || meta.code || "SYNC";
+      const rarity = String(bp?.rarity || meta.rarity || "common").toLowerCase();
+      const rarityLabel = RARITIES[rarity]?.label || rarity.toUpperCase();
+      const yieldType = bp?.yieldType || meta.yieldType || "usdt";
+      const yieldLabel = YIELD_TYPES[yieldType]?.label || String(yieldType).toUpperCase();
+      const price = Number(bp?.price ?? meta.price ?? 0);
+      return {
+        category: "Sync Module Key",
+        title: name + " API Key",
+        bannerKicker: code + " · SYNC KEY",
+        bannerHeadline: name,
+        bannerSub: rarityLabel + " · " + yieldLabel,
+        valueLabel: price > 0 ? formatMoney(price) : "API Key",
+        rarity,
+        color: RARITIES[rarity]?.color || "#f0dfad",
+        shortDesc: "Redeemable API key that mounts the " + name + " module on your Sync grid",
+        bannerVariant: "module",
       };
     }
     case "fee_boost": {

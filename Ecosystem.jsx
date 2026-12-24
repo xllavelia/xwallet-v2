@@ -5,6 +5,7 @@ import { useAuthStatus } from "./AuthStatusContext";
 import { Icon } from "./icons";
 import "./ecosystem.css";
 import Showcase from "./Showcase";
+import PoweredBy from "./PoweredBy";
 
 const TELEGRAM_URL = "https://t.me/xlavelia";
 const X_URL = "https://portfolio-one-roan-kj2x3ll21p.vercel.app/";
@@ -234,6 +235,8 @@ const Ecosystem = () => {
           <span className="xeco-tagline">Build. Play. Earn.</span>
           <div className="xeco-socials">{socials}</div>
         </footer>
+
+        <PoweredBy tone="ecosystem" />
       </div>
     </div>
   );

@@ -251,6 +251,7 @@
 }
 .rwd-comp.usdt { color: var(--xlavelia); }
 .rwd-comp.lavx { color: var(--xlavelia) }
+.rwd-comp.api_key { color: #7dd3fc; }
 .rwd-cell.claimed .rwd-cell-body,
 .rwd-cell.claimed .rwd-cell-day { opacity: 0.22; }
 .rwd-cell.claimed::after {

@@ -189,6 +189,25 @@ export default function VoucherActivateOverlay({
       );
     }
 
+    if (vt === "module_key" && result.moduleKey) {
+      const mk = result.moduleKey;
+      return (
+        <>
+          <div className="xv-reveal-kicker">Sync API Key Unlocked</div>
+          <div className="xv-reveal-value gold" style={{ fontSize: 22 }}>{mk.name}</div>
+          <div className="xv-reveal-preview xv-reveal-key">
+            <span style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 13, color: "#f0dfad", wordBreak: "break-all" }}>
+              {mk.apiKey}
+            </span>
+            <span style={{ fontSize: 11, color: "rgba(244,241,234,0.55)" }}>
+              {mk.code} · {String(mk.rarity || "").toUpperCase()} · {String(mk.yieldType || "").toUpperCase()}
+            </span>
+          </div>
+          <div className="xv-reveal-sub">Key saved in Sync — redeem it in the terminal and mount it on your grid.</div>
+        </>
+      );
+    }
+
     if (vt === "nft_gift" && result.nft) {
       return (
         <>
@@ -297,6 +316,9 @@ export default function VoucherActivateOverlay({
                   } else if (result?.voucherType === "stock_grant") {
                     onClose?.();
                     onNavigate?.("/markets");
+                  } else if (result?.voucherType === "module_key") {
+                    onClose?.();
+                    onNavigate?.("/sync");
                   } else {
                     onClose?.();
                   }
@@ -306,7 +328,9 @@ export default function VoucherActivateOverlay({
                   ? "Open NFT Inventory"
                   : result?.voucherType === "stock_grant"
                     ? "View Portfolio"
-                    : "Done"}
+                    : result?.voucherType === "module_key"
+                      ? "Open Sync"
+                      : "Done"}
               </button>
             </motion.div>
           ) : (

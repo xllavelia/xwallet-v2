@@ -20,6 +20,7 @@ function compLabel(c) {
   if (c.kind === "ref_xp") return "REF XP " + c.value.toFixed(0);
   if (c.kind === "pass_xp") return "PASS XP " + c.value.toFixed(0);
   if (c.kind === "nft") return "NFT " + String(c.rarity || "").toUpperCase();
+  if (c.kind === "api_key") return "SYNC KEY";
   return "";
 }
 
