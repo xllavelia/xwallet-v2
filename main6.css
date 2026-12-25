@@ -273,7 +273,7 @@ background-color: #1c1c1c;
 .pf-card {
   margin-bottom: 12px;
   border-radius: 18px;
-  background: #1a1a18;
+  background: #1c1c1c;
   overflow: hidden;
 }
 
@@ -356,7 +356,7 @@ background-color: #1c1c1c;
 .pf-menu {
   margin-bottom: 4px;
   border-radius: 18px;
-  background: #1a1a18;
+  background: #1c1c1c;
   overflow: hidden;
 }
 
@@ -430,7 +430,7 @@ background-color: #1c1c1c;
   padding: 16px;
   border: 0;
   border-radius: 18px;
-  background-color: #1a1a18;
+  background-color: #1c1c1c;
   color: inherit;
   text-align: left;
 }
@@ -696,7 +696,7 @@ background-color: #1c1c1c;
   padding: 16px 7px 12px;
   border: 0;
   border-radius: 16px;
-  background: #1a1a18;
+  background: #1c1c1c;
   color: #e6e2d7;
 }
 
@@ -1273,7 +1273,7 @@ background-color: #1c1c1c;
   margin: 10px 0 4px;
   padding: 18px;
   border-radius: 16px;
-  background: #1a1a18;
+  background: #1c1c1c;
   font-size: 9px;
   line-height: 1.7;
   color: rgba(244, 242, 236, 0.4);
@@ -1505,7 +1505,7 @@ margin: 0 16px 26px 16px;
   padding: 18px;
   border: 0;
   border-radius: 18px;
-  background: #1a1a18;
+  background: #1c1c1c;
   color: #f1ede3;
   text-align: left;
 }
@@ -1563,7 +1563,7 @@ margin: 0 16px 26px 16px;
   padding: 13px 14px;
   border: 0;
   border-radius: 14px;
-  background: #1a1a18;
+  background: #1c1c1c;
 }
 
 .cm-search > svg {
@@ -1612,7 +1612,7 @@ margin: 0 16px 26px 16px;
   margin: 12px 0 0;
   padding: 0;
   border-radius: 16px;
-  background: #1a1a18;
+  background: #1c1c1c;
   list-style: none;
   overflow: hidden;
 }
@@ -1744,7 +1744,7 @@ margin: 0 16px 26px 16px;
   gap: 9px;
   padding: 26px 20px;
   border-radius: 18px;
-  background: #181816;
+  background: #1c1c1c;
   text-align: center;
 }
 
@@ -1803,7 +1803,7 @@ margin: 0 16px 26px 16px;
   margin-top: 2px;
   padding: 16px;
   border-radius: 18px;
-  background: #1a1a18;
+  background: #1c1c1c;
 }
 
 .cm-code-card .cm-action-icon {
@@ -2153,7 +2153,7 @@ margin: 0 16px 26px 16px;
   width: 90px;
   height: 90px;
   font-size: 30px;
-  background: #1a1a18;
+  background: #1c1c1c;
   color: var(--xlavelia);
   outline: none;
   box-shadow: 0 0 0 4px #101010;
@@ -2205,7 +2205,7 @@ margin: 0 16px 26px 16px;
   padding: 14px 16px;
   border: 0;
   border-radius: 16px;
-  background: #1a1a18;
+  background: #1c1c1c;
   color: #ded9cc;
   font-size: 11px;
   line-height: 1.75;

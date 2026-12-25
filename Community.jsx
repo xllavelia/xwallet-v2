@@ -4,6 +4,7 @@ import { authFetch } from "./apiClient";
 import { usePlayerProfile } from "./usePlayerProfile";
 import { ProfileIcon, ProfileAvatar, ProfileModal, QRSheet, ScannerSheet, usd } from "./ProfileShared";
 import { IconBack } from "./marketsShared";
+import XIdOverlay from "./XIdOverlay";
 
 // Ссылка на Telegram-канал Xavero: вставьте адрес сюда, блок обновится сам.
 const XAVERO_CHANNEL_URL = "https://t.me/xavero_news";
@@ -368,7 +369,7 @@ function FriendControls({ profile, busy, disabled, onAction }) {
   );
 }
 
-function PlayerRow({ profile, busy, disabled, onOpen, onAction }) {
+function PlayerRow({ profile, busy, disabled, onOpen, onOpenXid, onAction }) {
   return (
     <li className="cm-row">
       <button type="button" className="cm-row-main" onClick={() => onOpen(profile.playerId)}>
@@ -378,7 +379,19 @@ function PlayerRow({ profile, busy, disabled, onOpen, onAction }) {
           <small>Player {profile.playerId}</small>
         </span>
       </button>
-      <FriendControls profile={profile} busy={busy} disabled={disabled} onAction={onAction} />
+      <span className="cm-row-actions">
+        {onOpenXid ? (
+          <button
+            type="button"
+            className="cm-mini"
+            onClick={() => onOpenXid(profile)}
+            aria-label={"Open xID passport for " + profileName(profile)}
+          >
+            xID
+          </button>
+        ) : null}
+        <FriendControls profile={profile} busy={busy} disabled={disabled} onAction={onAction} />
+      </span>
     </li>
   );
 }
@@ -694,6 +707,7 @@ export default function Community() {
                     busy={busy}
                     disabled={actionsDisabled}
                     onOpen={openProfile}
+                    onOpenXid={(p) => setOverlay({ type: "xid", profile: p })}
                     onAction={changeFriend}
                   />
                 ))}
@@ -754,6 +768,7 @@ export default function Community() {
                     busy={busy}
                     disabled={actionsDisabled}
                     onOpen={openProfile}
+                    onOpenXid={(p) => setOverlay({ type: "xid", profile: p })}
                     onAction={changeFriend}
                   />
                 ))}
@@ -808,6 +823,12 @@ export default function Community() {
         />
       ) : null}
       {overlay?.type === "qr" && ownProfile ? <QRSheet profile={ownProfile} onClose={closeOverlay} /> : null}
+      <XIdOverlay
+        open={overlay?.type === "xid"}
+        profile={overlay?.profile}
+        own={overlay?.profile?.playerId === ownProfile?.playerId}
+        onClose={closeOverlay}
+      />
     </main>
   );
 }

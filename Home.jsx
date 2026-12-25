@@ -20,7 +20,7 @@ import { Icon } from "./icons";
 import { haptic } from "./haptic";
 
 // git add .
-// git commit -m "create sync"
+// git commit -m "create xID"
 // git push -u origin main 
 
 // вдруг понадобится -  http://localhost:5173/ id 000000 pass 123123 (test accaunt)

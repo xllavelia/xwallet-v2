@@ -10,6 +10,7 @@ import { IconBack } from "./marketsShared";
 import { LoadingState } from "./LoadingState";
 import { clearHistoryVisibility } from "./HistoryShared";
 import PoweredBy from "./PoweredBy";
+import XIdOverlay from "./XIdOverlay";
 
 const FRIEND_LABELS = { none: "Add friend", incoming: "Accept request", outgoing: "Request sent", friend: "Friends" };
 const VIEW_TITLES = { edit: "Edit profile", security: "Password & security", settings: "Settings" };
@@ -339,6 +340,9 @@ export default function Profile() {
             onShowcase={own ? openShowcase : undefined}
             actions={own ? (
               <>
+                <button type="button" className="pf-hero-action" onClick={() => openModal("xid")} aria-label="Open xID Passport" title="xID Passport">
+                  <ProfileIcon name="shield" />
+                </button>
                 <button type="button" className="pf-hero-action" onClick={edit} aria-label="Edit photo and banner">
                   <ProfileIcon name="edit" />
                 </button>
@@ -346,7 +350,11 @@ export default function Profile() {
                   <ProfileIcon name="person-plus" />
                 </button>
               </>
-            ) : null}
+            ) : (
+              <button type="button" className="pf-hero-action" onClick={() => openModal("xid")} aria-label="Open xID Passport" title="xID Passport">
+                <ProfileIcon name="shield" />
+              </button>
+            )}
           >
             <button type="button" className="pf-hero-bio" onClick={own ? edit : undefined} disabled={!own}>
               {profile.bio || (own ? "Add a description" : "No description yet")}
@@ -356,6 +364,7 @@ export default function Profile() {
           <div className="pf-body">
             {notice}
 
+         
             {own ? (
               <>
                 <section className="pf-menu">
@@ -689,8 +698,15 @@ export default function Profile() {
       ) : null}
 
       {modal === "qr" ? <QRSheet profile={profile} onClose={closeModal} /> : null}
+      <XIdOverlay
+        open={modal === "xid"}
+        profile={profile}
+        own={own}
+        lavxBalance={data?.lavxBalance}
+        onClose={closeModal}
+      />
 
-      {modal && modal !== "qr" ? (
+      {modal && modal !== "qr" && modal !== "xid" ? (
         <ProfileModal title={MODAL_TITLES[modal]} onClose={closeModal}>
           {modal === "photo" ? (
             <>

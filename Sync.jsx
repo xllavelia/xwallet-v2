@@ -475,20 +475,18 @@ export default function Sync() {
                     const y = YIELD_TYPES[k];
                     const rate = agg.rates[k] || 0;
                     const pend = agg.pending[k] || 0;
+                    const live = rate > 0;
                     return (
-                      <div key={k} className="syn-stream-tile">
+                      <div key={k} className={"syn-stream" + (live ? " is-live" : "")}>
                         <div className="syn-stream-head">
-                          <span>{y.short}</span>
-                          <span
-                            className="syn-stream-dot"
-                            style={{ background: rate > 0 ? y.color : "rgba(255,255,255,0.14)" }}
-                          />
+                          <YieldGlyph type={k} size={18} />
+                          <span className="syn-stream-label">{y.label}</span>
                         </div>
-                        <span className="syn-stream-rate" style={{ color: rate > 0 ? y.color : "var(--syn-dim)" }}>
+                        <span className="syn-stream-rate" style={{ color: live ? y.color : undefined }}>
                           {formatShortRate(k, rate)}
                         </span>
-                        <span className="syn-stream-pend">
-                          {pend > 0.001 ? formatYieldValue(k, pend, true) : "idle"}
+                        <span className={"syn-stream-pend" + (pend > 0.001 ? " is-pending" : "")}>
+                          {pend > 0.001 ? formatYieldValue(k, pend, true) : "—"}
                         </span>
                       </div>
                     );
@@ -498,7 +496,7 @@ export default function Sync() {
 
               {holdingNodeId && (
                 <div className="syn-mount-banner">
-                  <span>SELECT A SLOT TO MOUNT</span>
+                  <span>Select a slot to mount</span>
                   <button className="syn-mount-cancel" onClick={() => setHoldingNodeId(null)}>Cancel</button>
                 </div>
               )}
@@ -517,8 +515,8 @@ export default function Sync() {
                     const isNext = idx === unlockedSlots;
                     const price = slotUnlockPrices[idx] || 500;
                     return (
-                      <div key={idx} className="syn-slot syn-slot--locked" onClick={() => handleSlotTap(idx)}>
-                        <Icon name="lock" size={15} />
+                      <div key={idx} className={"syn-slot syn-slot--locked" + (isNext ? " syn-slot--next" : "")} onClick={() => handleSlotTap(idx)}>
+                        <Icon name="lock" size={14} />
                         <span className="syn-slot-coord">{hexSlot(idx)}</span>
                         {isNext && <span className="syn-slot-lock-price">${price}</span>}
                       </div>
@@ -532,24 +530,20 @@ export default function Sync() {
                         className={"syn-slot syn-slot--empty" + (holdingNodeId ? " syn-slot--target" : "")}
                         onClick={() => handleSlotTap(idx)}
                       >
+                        <Icon name="plus" size={16} />
                         <span className="syn-slot-coord">{hexSlot(idx)}</span>
-                        <Icon name="plus" size={15} />
                       </div>
                     );
                   }
 
                   const bp = getModuleBlueprint(node.catalogId);
+                  const y = YIELD_TYPES[bp?.yieldType || "usdt"];
                   const r = RARITIES[bp?.rarity || "common"];
                   const rateInfo = computeNodeRate(node);
-                  const style = {
-                    ...slotVars(bp?.rarity, bp?.yieldType),
-                    "--scan-dur": `${Math.max(2.6, (bp?.cycleSec || 12) * 0.34)}s`,
-                  };
 
                   return (
                     <div
                       key={idx}
-                      style={style}
                       className={
                         "syn-slot syn-slot--node" +
                         (holdingNodeId && holdingNodeId !== node.id ? " syn-slot--target" : "") +
@@ -557,32 +551,22 @@ export default function Sync() {
                       }
                       onClick={() => handleSlotTap(idx)}
                     >
-                      {/* <div className="syn-node-bar-top" /> */}
-                      {/* <div className="syn-node-scan" /> */}
-                      <div className="syn-node-head">
-                        <span className="syn-node-led" />
-                        <span className="syn-node-lvl">L{r.level}</span>
+                      <div className="syn-node-top">
+                        <span className="syn-node-glyph">
+                          <YieldGlyph type={bp?.yieldType} size={28} />
+                        </span>
+                        <span className="syn-slot-coord">{hexSlot(idx)}</span>
                       </div>
-                      <div className="syn-node-center">
-                        <div className="syn-node-glyph">
-                          <YieldGlyph type={bp?.yieldType} size={18} />
-                        </div>
-                        <span className="syn-node-name">{bp?.name}</span>
-                      </div>
-                      <div className="syn-node-plugins">
-                        {rateInfo.plugins.length > 0 ? (
-                          rateInfo.plugins.map((pl, pi) => (
-                            <span key={pi} className="syn-plugin-mini">+{pl.pct}%</span>
-                          ))
-                        ) : (
-                          <span className="syn-slot-coord" style={{ fontSize: 7.5 }}>{hexSlot(idx)}</span>
-                        )}
-                      </div>
+                      <span className="syn-node-name">{bp?.name}</span>
                       <div className="syn-node-foot">
-                        <span className="syn-node-rate">{formatShortRate(bp?.yieldType, rateInfo.effective)}</span>
-                        <div className="syn-node-progress">
-                          <div className="syn-node-progress-fill" />
-                        </div>
+                        <span className="syn-node-rate" style={{ color: y.color }}>
+                          {formatShortRate(bp?.yieldType, rateInfo.effective)}
+                        </span>
+                        {rateInfo.bonusPct > 0 ? (
+                          <span className="syn-node-boost">+{rateInfo.bonusPct}%</span>
+                        ) : (
+                          <span className="syn-node-lvl">L{r.level}</span>
+                        )}
                       </div>
                     </div>
                   );
@@ -610,27 +594,21 @@ export default function Sync() {
                     return (
                       <div
                         key={n.id}
-                        style={slotVars(bp?.rarity, bp?.yieldType)}
                         className={"syn-dock-card" + (isSel ? " selected" : "")}
                         onClick={() => {
                           haptic("light");
                           setHoldingNodeId(isSel ? null : n.id);
                         }}
                       >
-                        <div className="syn-node-head">
-                          <span className="syn-rarity-tag" style={{ padding: "2px 6px", fontSize: 7.5 }}>
-                            {RARITIES[bp?.rarity]?.label}
+                        <div className="syn-node-top">
+                          <span className="syn-node-glyph">
+                            <YieldGlyph type={bp?.yieldType} size={28} />
                           </span>
                           <span className="syn-node-lvl">L{RARITIES[bp?.rarity]?.level}</span>
                         </div>
-                        <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-                          <span style={{ color: y.color, display: "grid", placeItems: "center" }}>
-                            <YieldGlyph type={bp?.yieldType} size={16} />
-                          </span>
-                          <span className="syn-node-name">{bp?.name}</span>
-                        </div>
-                        <span className="syn-node-rate" style={{ textAlign: "left" }}>
-                          {isSel ? "Tap slot ↑" : formatShortRate(bp?.yieldType, computeNodeRate(n).effective)}
+                        <span className="syn-node-name">{bp?.name}</span>
+                        <span className="syn-node-rate" style={{ color: isSel ? "var(--syn-gold)" : y.color }}>
+                          {isSel ? "Choose a slot" : formatShortRate(bp?.yieldType, computeNodeRate(n).effective)}
                         </span>
                       </div>
                     );
@@ -743,7 +721,7 @@ export default function Sync() {
                         <div className="syn-ticket-bot">
                           <span className="syn-key-code">{t.apiKey}</span>
                           <div className="syn-ticket-actions">
-                            <button className="syn-btn-soft" onClick={() => handleCopyKey(t.apiKey)}>COPY</button>
+                            <button className="syn-btn-soft" onClick={() => handleCopyKey(t.apiKey)}>Copy</button>
                             {!t.redeemed ? (
                               <button className="syn-btn-inject" disabled={cliRunning} onClick={() => handleInjectKey(t.apiKey)}>
                                 Inject
@@ -786,7 +764,7 @@ export default function Sync() {
                     className={"syn-filter-pill" + (rarityFilter === rk ? " active" : "")}
                     onClick={() => setRarityFilter(rk)}
                   >
-                    {rk.toUpperCase()}
+                    {rk === "all" ? "All" : rk.charAt(0).toUpperCase() + rk.slice(1)}
                   </button>
                 ))}
               </div>
@@ -801,9 +779,9 @@ export default function Sync() {
                       <div key={m.catalogId} className="syn-shop-card" style={slotVars(m.rarity, m.yieldType)}>
                         <div className="syn-shop-top">
                           <div className="syn-shop-id">
-                            <div className="syn-node-glyph" style={{ width: 42, height: 42, borderRadius: 14 }}>
-                              <YieldGlyph type={m.yieldType} size={19} />
-                            </div>
+                            <span className="syn-node-glyph">
+                              <YieldGlyph type={m.yieldType} size={42} />
+                            </span>
                             <div>
                               <div className="syn-shop-name">{m.name}</div>
                               <div className="syn-ticket-meta">{m.code} · {y.label} · {m.region}</div>
@@ -1321,9 +1299,9 @@ export default function Sync() {
           <motion.div
             key="syn-toast"
             className={"syn-toast " + toast.kind}
-            initial={{ opacity: 0, y: 16, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.96 }}
+            initial={{ opacity: 0, y: 16, scale: 0.96, x: "-50%" }}
+            animate={{ opacity: 1, y: 0, scale: 1, x: "-50%" }}
+            exit={{ opacity: 0, y: 10, scale: 0.96, x: "-50%" }}
             transition={{ duration: 0.2 }}
           >
             {toast.text}
@@ -1374,11 +1352,11 @@ function NodeOverlay({
         <div className="syn-sheet-grab" />
         <div className="syn-sheet-head">
           <div className="syn-shop-id">
-            <div className="syn-node-glyph" style={{ width: 44, height: 44, borderRadius: 15 }}>
-              <YieldGlyph type={bp.yieldType} size={21} />
-            </div>
+            <span className="syn-node-glyph">
+              <YieldGlyph type={bp.yieldType} size={44} />
+            </span>
             <div>
-              <div className="syn-shop-name" style={{ fontSize: 15 }}>{bp.name}</div>
+              <div className="syn-shop-name" style={{ fontSize: 14 }}>{bp.name}</div>
               <div className="syn-ticket-meta">
                 {bp.code} · {r.label} L{r.level} · {node.slot != null ? hexSlot(node.slot) : "STAGE"}
               </div>
@@ -1444,7 +1422,7 @@ function NodeOverlay({
                 <span style={{ fontSize: 10, color: "var(--syn-gold)" }}>
                   +{bonus.pct}% {bonus.matched ? "synergy" : "base"}
                 </span>
-                <button className="syn-plg-eject" disabled={busy} onClick={() => onDetach(idx)}>EJECT</button>
+                <button className="syn-plg-eject" disabled={busy} onClick={() => onDetach(idx)}>Eject</button>
               </div>
             );
           })}
