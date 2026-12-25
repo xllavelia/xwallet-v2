@@ -397,7 +397,7 @@ export default function Sync() {
           </button>
           <div className="syn-title-wrap">
             <span className="syn-eyebrow">
-              <span className="syn-live-dot" />
+              {/* <span className="syn-live-dot" /> */}
               SYNC MODULE
             </span>
             <h1 className="syn-title">Sync</h1>
@@ -450,195 +450,94 @@ export default function Sync() {
         </div>
       ) : (
         <>
-          {/* ── GRID TAB ───────────────────────────────────── */}
-          {tab === "grid" && (
-            <motion.div key="tab-grid" {...motionCard}>
-              <div className="syn-hero">
-                {/* <div className="syn-hero-sweep" /> */}
-                <div className="syn-hero-top">
-                  <div>
-                    <div className="syn-hero-label">
-                      Output · {agg.mountedCount}/{unlockedSlots} Nodes
-                    </div>
-                    <div className="syn-hero-kpi">
-                      {formatMoney(totalHourlyUsdtEq)}
-                      <small>/h eq</small>
-                    </div>
-                  </div>
-                  <button className="syn-claim-btn" disabled={busy || !hasAnyPending} onClick={handleClaimAll}>
-                    Claim All
-                  </button>
-                </div>
+         {tab === "grid" && (
+  <motion.div key="tab-grid" className="gx" {...motionCard}>
+    <section className="gx-card">
+      <header className="gx-top">
+        <div>
+          <strong>{formatMoney(totalHourlyUsdtEq)}</strong>
+          <small>/h</small>
+        </div>
+        <button type="button" className="gx-claim" disabled={busy || !hasAnyPending} onClick={handleClaimAll}>
+          Claim All
+        </button>
+      </header>
+    
+    </section>
 
-                <div className="syn-stream-strip">
-                  {STREAM_ORDER.map((k) => {
-                    const y = YIELD_TYPES[k];
-                    const rate = agg.rates[k] || 0;
-                    const pend = agg.pending[k] || 0;
-                    const live = rate > 0;
-                    return (
-                      <div key={k} className={"syn-stream" + (live ? " is-live" : "")}>
-                        <div className="syn-stream-head">
-                          <YieldGlyph type={k} size={18} />
-                          <span className="syn-stream-label">{y.label}</span>
-                        </div>
-                        <span className="syn-stream-rate" style={{ color: live ? y.color : undefined }}>
-                          {formatShortRate(k, rate)}
-                        </span>
-                        <span className={"syn-stream-pend" + (pend > 0.001 ? " is-pending" : "")}>
-                          {pend > 0.001 ? formatYieldValue(k, pend, true) : "—"}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+    <h2>
+      {holdingNodeId ? "Select a slot" : "Rack"}
+      {holdingNodeId ? (
+        <button type="button" onClick={() => setHoldingNodeId(null)}>Cancel</button>
+      ) : (
+        <span>{agg.mountedCount}/{unlockedSlots}</span>
+      )}
+    </h2>
+    <div className="gx-rack">
+      {Array.from({ length: totalSlots }, (
+        _, idx,
+        node = idx < unlockedSlots ? nodes.find((n) => n.slot === idx) : null,
+        bp = node && getModuleBlueprint(node.catalogId),
+      ) => (
+        <button
+          type="button"
+          key={idx}
+          aria-label={hexSlot(idx)}
+          className={
+            "gx-slot" +
+            (idx > unlockedSlots ? " gx-off" : "") +
+            (idx < unlockedSlots && holdingNodeId && holdingNodeId !== node?.id ? " gx-on" : "") +
+            (justMountedSlot === idx ? " gx-new" : "")
+          }
+          onClick={() => handleSlotTap(idx)}
+        >
+          {node && <span>{bp?.name}</span>}
+          {node && <code>{formatShortRate(bp?.yieldType, computeNodeRate(node).effective)}</code>}
+          {idx === unlockedSlots && <code>${slotUnlockPrices[idx] || 500}</code>}
+        </button>
+      ))}
+    </div>
 
-              {holdingNodeId && (
-                <div className="syn-mount-banner">
-                  <span>Select a slot to mount</span>
-                  <button className="syn-mount-cancel" onClick={() => setHoldingNodeId(null)}>Cancel</button>
-                </div>
-              )}
+    <h2>Dock</h2>
+    <div className="gx-card gx-list">
+      {Array.from(stagedNodes, (n, _, bp = getModuleBlueprint(n.catalogId)) => (
+        <button
+          type="button"
+          key={n.id}
+          className="gx-row"
+          aria-pressed={holdingNodeId === n.id}
+          onClick={() => {
+            haptic("light");
+            setHoldingNodeId(holdingNodeId === n.id ? null : n.id);
+          }}
+        >
+          <span>{bp?.name} <i>L{RARITIES[bp?.rarity || "common"]?.level}</i></span>
+          <code>{formatShortRate(bp?.yieldType, computeNodeRate(n).effective)}</code>
+        </button>
+      ))}
+      {stagedNodes.length === 0 && (
+        <button type="button" className="gx-row" onClick={() => setTab(unredeemedKeys.length > 0 ? "cli" : "store")}>
+          <i>No nodes ready</i>
+          <b>{unredeemedKeys.length > 0 ? `CLI (${unredeemedKeys.length})` : "Store"}</b>
+        </button>
+      )}
+    </div>
 
-              <div className="syn-sec-head">
-                <span className="syn-sec-title">Rack Matrix</span>
-                <span className="syn-sec-meta">{agg.mountedCount} active · {unlockedSlots}/{totalSlots} open</span>
-              </div>
-
-              <div className="syn-grid">
-                {Array.from({ length: totalSlots }).map((_, idx) => {
-                  const locked = idx >= unlockedSlots;
-                  const node = nodes.find((n) => n.slot === idx);
-
-                  if (locked) {
-                    const isNext = idx === unlockedSlots;
-                    const price = slotUnlockPrices[idx] || 500;
-                    return (
-                      <div key={idx} className={"syn-slot syn-slot--locked" + (isNext ? " syn-slot--next" : "")} onClick={() => handleSlotTap(idx)}>
-                        <Icon name="lock" size={14} />
-                        <span className="syn-slot-coord">{hexSlot(idx)}</span>
-                        {isNext && <span className="syn-slot-lock-price">${price}</span>}
-                      </div>
-                    );
-                  }
-
-                  if (!node) {
-                    return (
-                      <div
-                        key={idx}
-                        className={"syn-slot syn-slot--empty" + (holdingNodeId ? " syn-slot--target" : "")}
-                        onClick={() => handleSlotTap(idx)}
-                      >
-                        <Icon name="plus" size={16} />
-                        <span className="syn-slot-coord">{hexSlot(idx)}</span>
-                      </div>
-                    );
-                  }
-
-                  const bp = getModuleBlueprint(node.catalogId);
-                  const y = YIELD_TYPES[bp?.yieldType || "usdt"];
-                  const r = RARITIES[bp?.rarity || "common"];
-                  const rateInfo = computeNodeRate(node);
-
-                  return (
-                    <div
-                      key={idx}
-                      className={
-                        "syn-slot syn-slot--node" +
-                        (holdingNodeId && holdingNodeId !== node.id ? " syn-slot--target" : "") +
-                        (justMountedSlot === idx ? " syn-slot--just-mounted" : "")
-                      }
-                      onClick={() => handleSlotTap(idx)}
-                    >
-                      <div className="syn-node-top">
-                        <span className="syn-node-glyph">
-                          <YieldGlyph type={bp?.yieldType} size={28} />
-                        </span>
-                        <span className="syn-slot-coord">{hexSlot(idx)}</span>
-                      </div>
-                      <span className="syn-node-name">{bp?.name}</span>
-                      <div className="syn-node-foot">
-                        <span className="syn-node-rate" style={{ color: y.color }}>
-                          {formatShortRate(bp?.yieldType, rateInfo.effective)}
-                        </span>
-                        {rateInfo.bonusPct > 0 ? (
-                          <span className="syn-node-boost">+{rateInfo.bonusPct}%</span>
-                        ) : (
-                          <span className="syn-node-lvl">L{r.level}</span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="syn-sec-head">
-                <span className="syn-sec-title">Staging Dock</span>
-                <span className="syn-sec-meta">{stagedNodes.length} ready</span>
-              </div>
-
-              {stagedNodes.length === 0 ? (
-                <div className="syn-empty-card">
-                  <span>Redeem an API key in CLI to provision a node.</span>
-                  <button className="syn-pill-btn" onClick={() => setTab(unredeemedKeys.length > 0 ? "cli" : "store")}>
-                    {unredeemedKeys.length > 0 ? `CLI (${unredeemedKeys.length})` : "Store"}
-                  </button>
-                </div>
-              ) : (
-                <div className="syn-dock">
-                  {stagedNodes.map((n) => {
-                    const bp = getModuleBlueprint(n.catalogId);
-                    const y = YIELD_TYPES[bp?.yieldType || "usdt"];
-                    const isSel = holdingNodeId === n.id;
-                    return (
-                      <div
-                        key={n.id}
-                        className={"syn-dock-card" + (isSel ? " selected" : "")}
-                        onClick={() => {
-                          haptic("light");
-                          setHoldingNodeId(isSel ? null : n.id);
-                        }}
-                      >
-                        <div className="syn-node-top">
-                          <span className="syn-node-glyph">
-                            <YieldGlyph type={bp?.yieldType} size={28} />
-                          </span>
-                          <span className="syn-node-lvl">L{RARITIES[bp?.rarity]?.level}</span>
-                        </div>
-                        <span className="syn-node-name">{bp?.name}</span>
-                        <span className="syn-node-rate" style={{ color: isSel ? "var(--syn-gold)" : y.color }}>
-                          {isSel ? "Choose a slot" : formatShortRate(bp?.yieldType, computeNodeRate(n).effective)}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {pluginsInventory.length > 0 && (
-                <>
-                  <div className="syn-sec-head">
-                    <span className="syn-sec-title">Plugins</span>
-                    <span className="syn-sec-meta">{pluginsInventory.length} spare</span>
-                  </div>
-                  <div className="syn-plg-strip">
-                    {pluginsInventory.map((pid, idx) => {
-                      const pl = getPluginBlueprint(pid);
-                      if (!pl) return null;
-                      return (
-                        <div key={`${pid}_${idx}`} className="syn-plg-chip">
-                          <span>{pl.name}</span>
-                          <b>{pl.short}</b>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-            </motion.div>
-          )}
-
+    {pluginsInventory.length > 0 && (
+      <>
+        <h2>Plugins</h2>
+        <div className="gx-card gx-list">
+          {Array.from(pluginsInventory, (pid, idx, pl = getPluginBlueprint(pid)) => pl && (
+            <div key={`${pid}_${idx}`} className="gx-row">
+              <span>{pl.name}</span>
+              <code>{pl.short}</code>
+            </div>
+          ))}
+        </div>
+      </>
+    )}
+  </motion.div>
+)}
           {/* ── CLI TAB ────────────────────────────────────── */}
           {tab === "cli" && (
             <motion.div key="tab-cli" {...motionCard}>
