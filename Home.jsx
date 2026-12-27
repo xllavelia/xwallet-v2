@@ -20,10 +20,8 @@ import { Icon } from "./icons";
 import { haptic } from "./haptic";
 
 // git add .
-// git commit -m "fix sync"
+// git commit -m "add notification, verefy and anti-abuse!"
 // git push -u origin main 
-
-// вдруг понадобится -  http://localhost:5173/ id 000000 pass 123123 (test accaunt)
 
 // git commit -m "fix"
 

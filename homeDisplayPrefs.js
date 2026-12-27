@@ -1,3 +1,5 @@
+import { pushNotification } from "./notificationStore";
+
 const ACTIONS_KEY = "xw-home-actions";
 const ORDER_KEY = "xw-home-account-order";
 const PREFS_EVENT = "xw-home-display-changed";
@@ -62,6 +64,16 @@ function writeHomeActions(actions) {
     .slice(0, 3);
   localStorage.setItem(ACTIONS_KEY, JSON.stringify(valid));
   window.dispatchEvent(new Event(PREFS_EVENT));
+  try {
+    pushNotification({
+      module: "profile",
+      importance: "minor",
+      title: "Home widgets updated",
+      subtitle: "Quick actions saved",
+      route: "/",
+      actionLabel: "Open Home"
+    });
+  } catch {}
 }
 
 function readAccountOrder() {
@@ -79,6 +91,16 @@ function writeAccountOrder(order) {
   const clean = (Array.isArray(order) ? order : []).filter(item => typeof item === "string");
   localStorage.setItem(ORDER_KEY, JSON.stringify(clean));
   window.dispatchEvent(new Event(PREFS_EVENT));
+  try {
+    pushNotification({
+      module: "profile",
+      importance: "minor",
+      title: "Home order updated",
+      subtitle: "Accounts reordered",
+      route: "/",
+      actionLabel: "Open Home"
+    });
+  } catch {}
 }
 
 function sortAccountsByOrder(accounts, order) {
@@ -95,6 +117,16 @@ function resetHomeDisplayPrefs() {
   localStorage.removeItem(ACTIONS_KEY);
   localStorage.removeItem(ORDER_KEY);
   window.dispatchEvent(new Event(PREFS_EVENT));
+  try {
+    pushNotification({
+      module: "profile",
+      importance: "minor",
+      title: "Home layout reset",
+      subtitle: "Default widgets restored",
+      route: "/",
+      actionLabel: "Open Home"
+    });
+  } catch {}
 }
 
 export {

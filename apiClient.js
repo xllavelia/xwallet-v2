@@ -1,3 +1,5 @@
+import { emitAutoNotification } from "./notificationStore";
+
 var API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8080";
 var TOKEN_KEY = "xw_token";
 var inflightGets = new Map();
@@ -39,6 +41,7 @@ async function authFetch(path, options) {
     var message = (data && data.error) ? data.error : ("Request failed (" + res.status + ")");
     throw new Error(message);
   }
+  try { emitAutoNotification(path, method, opts.body, data); } catch (e) {}
   return data;
 }
 

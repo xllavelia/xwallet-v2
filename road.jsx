@@ -8,6 +8,7 @@ import {
 } from "react-router-dom";
 
 import { AuthStatusProvider } from "./AuthStatusContext";
+import NotificationCenter from "./NotificationCenter";
 
 import "./Main.css";
 import "./Transfersystem.css";
@@ -195,6 +196,7 @@ const App = () => {
       <AuthStatusProvider>
         <BanGate />
         <MaintenanceOverlay />
+        <NotificationCenter />
         <NavigationBar />
         <AppRoutes />
         <BottomNav />

@@ -582,6 +582,12 @@ export default function Profile() {
               onClick={() => setPreference("calm")}
               tail={<Toggle checked={preferences.calm} />}
             />
+            <MenuRow
+              icon="bell"
+              title="Notifications"
+              subtitle="Banners, live perps and colors"
+              onClick={() => window.openNotificationsOverlay?.()}
+            />
           </section>
 
           {/* <p className="pf-label">History</p>

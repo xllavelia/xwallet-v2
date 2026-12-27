@@ -12,7 +12,7 @@ const SOURCES = {
   all: "All", trades: "Trades", transfers: "Transfers", crypto: "Crypto", nft: "NFT",
   markets: "Markets", tickets: "Tickets", games: "Games", blackjack: "Black Jack", poker: "Poker", daily: "Daily",
   battlepass: "Battle Pass", cases: "Cases", quests: "Quests",
-  savings: "Savings", cashback: "Cashback", promo: "Vouchers", mining: "Mining", sync: "Sync"
+  savings: "Savings", cashback: "Cashback", promo: "Vouchers", promocode: "Promo", mining: "Mining", sync: "Sync"
 };
 const REQUIRED = ["activity", "positions", "closed", "transfers", "crypto", "savings"];
 const num = value => Number.isFinite(Number(value)) ? Number(value) : 0;

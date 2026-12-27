@@ -240,7 +240,24 @@ export default function XIdOverlay({ open, onClose, profile: initialProfile, pla
   const [toast, setToast] = useState("");
   const [scanning, setScanning] = useState(false);
   const [verified, setVerified] = useState(true);
+  const [xidAllowed, setXidAllowed] = useState(null);
   const [ownExtra, setOwnExtra] = useState(null);
+
+  useEffect(() => {
+    if (!open || !own) {
+      setXidAllowed(null);
+      return;
+    }
+    let alive = true;
+    authFetch("/auth/me")
+      .then((me) => {
+        if (alive) setXidAllowed(Boolean(me?.xidVerified));
+      })
+      .catch(() => {
+        if (alive) setXidAllowed(false);
+      });
+    return () => { alive = false; };
+  }, [open, own]);
 
   const resolvedId = initialProfile?.playerId || targetId || "";
 
@@ -366,7 +383,31 @@ export default function XIdOverlay({ open, onClose, profile: initialProfile, pla
 
   const spring = reducedMotion
     ? { duration: 0.01 }
-    : { type: "spring", stiffness: 390, damping: 32, mass: 0.85 };
+    : { type: "spring", stiffness: 420, damping: 32, mass: 0.78 };
+
+  if (open && own && xidAllowed === false) {
+    return createPortal(
+      <div className="xid-backdrop" onClick={onClose}>
+        <div className="xid-shell" style={{ padding: "22px 20px", textAlign: "center", background: "#1c1c1c", boxShadow: "none" }} onClick={(e) => e.stopPropagation()}>
+          <div style={{ width: 48, height: 48, borderRadius: 999, background: "#262626", color: "#f0dfad", display: "inline-flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
+            <Icon name="lock" />
+          </div>
+          <h2 style={{ margin: "0 0 8px", fontSize: 15, fontWeight: 600 }}>xID not verified</h2>
+          <p style={{ margin: "0 0 18px", fontSize: 11, lineHeight: 1.5, color: "rgba(255,255,255,0.55)" }}>
+            xID is issued after admin verification. Without xID you cannot send transfers, claim Battle Pass rewards, or redeem promocodes.
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{ width: "100%", height: 40, borderRadius: 14, border: "none", background: "#f0dfad", color: "#141414", fontFamily: "Unbounded, sans-serif", fontSize: 11, fontWeight: 600, cursor: "pointer" }}
+          >
+            Got it
+          </button>
+        </div>
+      </div>,
+      document.body
+    );
+  }
 
   return createPortal(
     <AnimatePresence>

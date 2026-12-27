@@ -50,6 +50,104 @@ function AdminPanel() {
   var [newsBusy, setNewsBusy] = useState(false);
   var [newsBusyId, setNewsBusyId] = useState(null);
 
+  var [promos, setPromos] = useState([]);
+  var [promoFormOpen, setPromoFormOpen] = useState(false);
+  var [promoCode, setPromoCode] = useState("");
+  var [promoRewardType, setPromoRewardType] = useState("usdt");
+  var [promoRewardValue, setPromoRewardValue] = useState("20");
+  var [promoMaxUses, setPromoMaxUses] = useState("3");
+  var [promoMsg, setPromoMsg] = useState(null);
+  var [promoBusy, setPromoBusy] = useState(false);
+  var [promoBusyId, setPromoBusyId] = useState(null);
+
+  var [economy, setEconomy] = useState(null);
+  var loadEconomy = useCallback(function () {
+    authFetch("/admin/economy")
+      .then(function (data) { if (data) setEconomy(data); })
+      .catch(function () {});
+  }, []);
+
+  useEffect(function () {
+    loadEconomy();
+    var iv = setInterval(loadEconomy, 20000);
+    return function () { clearInterval(iv); };
+  }, [loadEconomy]);
+
+  var loadPromos = useCallback(function () {
+    authFetch("/admin/promos")
+      .then(function (data) {
+        setPromos((data && data.items) || []);
+      })
+      .catch(function () {});
+  }, []);
+
+  useEffect(function () {
+    loadPromos();
+    var iv = setInterval(loadPromos, 15000);
+    return function () { clearInterval(iv); };
+  }, [loadPromos]);
+
+  async function handleCreatePromo() {
+    var code = promoCode.trim().toUpperCase();
+    var val = Number(promoRewardValue);
+    var maxU = promoMaxUses.trim() === "" ? null : parseInt(promoMaxUses, 10);
+    if (!code || !isFinite(val) || val <= 0 || promoBusy) return;
+    setPromoBusy(true);
+    setPromoMsg(null);
+    try {
+      await authFetch("/admin/promos/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: code,
+          rewardType: promoRewardType,
+          rewardValue: val,
+          maxUses: maxU && maxU > 0 ? maxU : null
+        })
+      });
+      setPromoCode("");
+      setPromoFormOpen(false);
+      pushToast("Promo " + code + " created");
+      loadPromos();
+    } catch (err) {
+      setPromoMsg({ ok: false, text: err.message || "Error" });
+    } finally {
+      setPromoBusy(false);
+    }
+  }
+
+  async function handleDeletePromo(p) {
+    if (promoBusyId != null) return;
+    var confirmed = window.confirm("Delete promo code " + p.code + "?");
+    if (!confirmed) return;
+    setPromoBusyId(p.id);
+    setPromoMsg(null);
+    try {
+      await authFetch("/admin/promos/delete?id=" + encodeURIComponent(p.id), { method: "DELETE" });
+      setPromos(function (prev) {
+        return prev.filter(function (item) { return item.id !== p.id; });
+      });
+      pushToast("Promo " + p.code + " deleted");
+      loadPromos();
+    } catch (err) {
+      setPromoMsg({ ok: false, text: err.message || "Error" });
+    } finally {
+      setPromoBusyId(null);
+    }
+  }
+
+  function formatPromoReward(p) {
+    if (p.rewardType === "usdt") return "+$" + Number(p.rewardValue).toFixed(2) + " USDT";
+    if (p.rewardType === "voucher_gift_light") return p.rewardValue + "x random light voucher";
+    if (p.rewardType === "voucher_gift_medium") return p.rewardValue + "x random medium voucher";
+    if (p.rewardType === "voucher_gift_heavy") return p.rewardValue + "x random heavy voucher";
+    if (p.rewardType === "usdt_voucher") return "$" + Number(p.rewardValue).toFixed(2) + " USDT voucher";
+    if (p.rewardType === "lavx_voucher") return p.rewardValue + " LAVX voucher";
+    if (p.rewardType === "ref_xp_voucher") return "+" + p.rewardValue + " Ref XP voucher";
+    if (p.rewardType === "fee_voucher") return "$" + Number(p.rewardValue).toFixed(2) + " fee voucher";
+    return p.rewardType + " (" + p.rewardValue + ")";
+  }
+
   var loadAnnouncements = useCallback(function () {
     authFetch("/admin/announcements")
       .then(function (data) {
@@ -346,6 +444,20 @@ function AdminPanel() {
     } catch (err) { pushToast(err.message); } finally { setIsBusy(false); }
   }
 
+  async function handleToggleVerified() {
+    setIsBusy(true);
+    try {
+      var next = !detail.xidVerified;
+      await authFetch("/admin/users/set-verified", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ playerId: selectedPlayerId, verified: next })
+      });
+      pushToast(next ? "xID verified" : "xID revoked");
+      refreshAll();
+      loadEconomy();
+    } catch (err) { pushToast(err.message); } finally { setIsBusy(false); }
+  }
+
   async function handleDeleteUser() {
     var confirmed = window.confirm("Permanently delete " + selectedPlayerId + "? This cannot be undone.");
     if (!confirmed) return;
@@ -499,6 +611,188 @@ function AdminPanel() {
         )}
       </div>
 
+      {/* ── Economy & Anti-Abuse ──────────────────── */}
+      <div className="adm-section adn-block">
+        <div className="adn-head">
+          <div className="adn-heading">
+            <span className="adn-eyebrow">Monitoring</span>
+            <h2 className="adn-title">Economy &amp; Anti-Abuse</h2>
+          </div>
+          <button type="button" className="adn-create-btn" onClick={loadEconomy}>
+            <span>Refresh</span>
+          </button>
+        </div>
+        {economy ? (
+          <>
+            <div className="adm-detail-grid" style={{ marginBottom: 10 }}>
+              <div className="adm-detail-row"><span>Total USDT</span><span>{"$" + Number(economy.totalBalance || 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}</span></div>
+              <div className="adm-detail-row"><span>Total LAVX</span><span>{Number(economy.totalLavx || 0).toLocaleString("en-US", { maximumFractionDigits: 0 })}</span></div>
+              <div className="adm-detail-row"><span>Verified xID</span><span>{economy.verifiedUsers + " / " + economy.totalUsers}</span></div>
+              <div className="adm-detail-row"><span>New users (24h)</span><span>{economy.newUsers24h}</span></div>
+              <div className="adm-detail-row"><span>Promo USDT (24h / 7d)</span><span>{"$" + Number(economy.promoUsdt24h || 0).toFixed(2) + " / $" + Number(economy.promoUsdt7d || 0).toFixed(2)}</span></div>
+              <div className="adm-detail-row"><span>Voucher USDT (24h / 7d)</span><span>{"$" + Number(economy.voucherUsdt24h || 0).toFixed(2) + " / $" + Number(economy.voucherUsdt7d || 0).toFixed(2)}</span></div>
+              <div className="adm-detail-row"><span>Transfers (24h)</span><span>{economy.transfersCount24h + " · $" + Number(economy.transfersVolume24h || 0).toFixed(2)}</span></div>
+              <div className="adm-detail-row"><span>Closed PnL / Fees (24h)</span><span>{"$" + Number(economy.closedPnl24h || 0).toFixed(2) + " / $" + Number(economy.tradeFees24h || 0).toFixed(2)}</span></div>
+              <div className="adm-detail-row"><span>Open Perps</span><span>{economy.openPositionsCount + " · $" + Number(economy.openMarginTotal || 0).toFixed(2)}</span></div>
+            </div>
+            {(economy.abuseFlags && economy.abuseFlags.length > 0) ? (
+              <div className="adn-list">
+                {economy.abuseFlags.map(function (f, i) {
+                  return (
+                    <div className="adn-item" key={f.playerId + "-" + i} onClick={function () { openUser(f.playerId); }} style={{ cursor: "pointer" }}>
+                      <div className="adn-item-top">
+                        <span className="adn-item-id">{f.username + " (" + f.playerId + ")"}</span>
+                        <span className="adn-item-date">{f.count + " events"}</span>
+                      </div>
+                      <h3 className="adn-item-title">{f.reason}</h3>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="adn-empty">No anti-abuse flags in the last 24h.</div>
+            )}
+          </>
+        ) : (
+          <div className="adn-empty">Loading economy data…</div>
+        )}
+      </div>
+
+      {/* ── Promocodes ────────────────────────────── */}
+      <div className="adm-section adn-block">
+        <div className="adn-head">
+          <div className="adn-heading">
+            <span className="adn-eyebrow">Rewards</span>
+            <h2 className="adn-title">Promocodes</h2>
+          </div>
+          <button
+            type="button"
+            className={"adn-create-btn" + (promoFormOpen ? " is-open" : "")}
+            onClick={function () { setPromoFormOpen(function (v) { return !v; }); setPromoMsg(null); }}
+          >
+            <Icon name={promoFormOpen ? "close" : "plus"} />
+            <span>{promoFormOpen ? "Cancel" : "Create"}</span>
+          </button>
+        </div>
+
+        {promoFormOpen && (
+          <div className="adn-form">
+            <input
+              className="adn-input"
+              placeholder="PROMO CODE (max 20 chars)"
+              aria-label="Promo code"
+              maxLength={20}
+              value={promoCode}
+              onChange={function (e) { setPromoCode(e.target.value.toUpperCase()); }}
+            />
+            <select
+              className="adn-input"
+              aria-label="Reward type"
+              value={promoRewardType}
+              onChange={function (e) { setPromoRewardType(e.target.value); }}
+            >
+              <option value="usdt">USDT balance ($ to each user)</option>
+              <option value="voucher_gift_light">Random Light vouchers (count)</option>
+              <option value="voucher_gift_medium">Random Medium vouchers (count)</option>
+              <option value="voucher_gift_heavy">Random Heavy vouchers (count)</option>
+              <option value="usdt_voucher">USDT credit voucher ($)</option>
+              <option value="lavx_voucher">LAVX credit voucher (amount)</option>
+              <option value="ref_xp_voucher">Referral XP voucher (amount)</option>
+              <option value="fee_voucher">Fee-free trading voucher ($)</option>
+            </select>
+            <input
+              className="adn-input"
+              type="number"
+              min="1"
+              step="any"
+              placeholder={promoRewardType.indexOf("voucher_gift_") === 0 ? "Count (e.g. 2)" : "Amount (e.g. 20)"}
+              aria-label="Reward value"
+              value={promoRewardValue}
+              onChange={function (e) { setPromoRewardValue(e.target.value); }}
+            />
+            <input
+              className="adn-input"
+              type="number"
+              min="1"
+              placeholder="Max activations (empty = unlimited)"
+              aria-label="Max activations"
+              value={promoMaxUses}
+              onChange={function (e) { setPromoMaxUses(e.target.value); }}
+            />
+            <div className="adn-form-foot">
+              <span className="adn-limit">{promoMaxUses.trim() ? "Limit: " + promoMaxUses + " users" : "Unlimited uses"}</span>
+              <button
+                type="button"
+                className="adn-publish-btn"
+                disabled={promoBusy || !promoCode.trim() || !(Number(promoRewardValue) > 0)}
+                onClick={handleCreatePromo}
+              >
+                {promoBusy ? "Creating…" : "Create"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {promoMsg && (
+          <div className={"adm-msg " + (promoMsg.ok ? "ok" : "err")}>{promoMsg.text}</div>
+        )}
+
+        {promos.length === 0 ? (
+          <div className="adn-empty">No promocodes yet. Create one above.</div>
+        ) : (
+          <div className="adn-list">
+            {promos.map(function (p) {
+              var busyRow = promoBusyId === p.id;
+              return (
+                <div className="adn-item" key={p.id}>
+                  <div className="adn-item-top">
+                    <span
+                      className="adn-item-id"
+                      role="button"
+                      tabIndex={0}
+                      title="Click to copy"
+                      style={{ cursor: "pointer" }}
+                      onClick={function () {
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                          navigator.clipboard.writeText(p.code).then(function () {
+                            pushToast("Copied " + p.code);
+                          }).catch(function () {
+                            pushToast("Failed to copy");
+                          });
+                        } else {
+                          pushToast("Copied " + p.code);
+                        }
+                      }}
+                    >
+                      {p.code}
+                    </span>
+                    <span className="adn-item-date">{formatNewsDate(p.createdAt)}</span>
+                  </div>
+                  <h3 className="adn-item-title">{formatPromoReward(p)}</h3>
+                  <div className="adn-item-foot">
+                    <div className="adn-item-stat">
+                      <span>Used</span>
+                      <strong>{p.usedCount}</strong>
+                      <span>{p.maxUses ? "of " + p.maxUses : "/ ∞"}</span>
+                    </div>
+                    <div className="adn-item-actions">
+                      <button
+                        type="button"
+                        className="adn-btn adn-btn-del"
+                        disabled={busyRow}
+                        onClick={function () { handleDeletePromo(p); }}
+                      >
+                        {busyRow ? "…" : "Delete"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {/* ── Bans ──────────────────────────────────── */}
       <div className="adm-section">
         <div className="adm-ban-block">
@@ -611,6 +905,7 @@ function AdminPanel() {
 
             <div className="adm-detail-grid">
               <div className="adm-detail-row"><span>Member since</span><span>{new Date(detail.createdAt).toLocaleDateString("en-US")}</span></div>
+              <div className="adm-detail-row"><span>xID Status</span><span>{detail.xidVerified ? "Verified" : "Unverified"}</span></div>
               <div className="adm-detail-row"><span>Prime Tier</span><span>{detail.primeTier || "None"}</span></div>
               <div className="adm-detail-row"><span>Referral Code</span><span>{detail.referralCode || "—"}</span></div>
               <div className="adm-detail-row"><span>Referral XP</span><span>{detail.refXp}</span></div>
@@ -683,6 +978,9 @@ function AdminPanel() {
             <div className="adm-detail-divider"></div>
 
             <div className="adm-danger-actions">
+              <button className="adm-toggle-admin-btn" disabled={isBusy} onClick={handleToggleVerified}>
+                {detail.xidVerified ? "Revoke xID" : "Verify xID"}
+              </button>
               <button className="adm-toggle-admin-btn" disabled={isBusy} onClick={handleToggleAdmin}>
                 {detail.isAdmin ? "Revoke Admin" : "Grant Admin"}
               </button>
