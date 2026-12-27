@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { createDeal, fetchListingDetail } from "./useP2P";
 import { backToP2PMarket } from "./p2pNav";
+import { useXIdStatus } from "./useXIdStatus";
+import { XIdNotice } from "./XIdRequired";
 import { Icon } from "./icons";
 
 function ChevronLeft() { return <Icon name="back" size={20} />; }
@@ -19,6 +21,8 @@ const P2PListingDetail = () => {
   var [isSubmitting, setIsSubmitting] = useState(false);
   var [statusMsg, setStatusMsg] = useState(null);
   var submittingRef = useRef(false);
+  var { xidVerified } = useXIdStatus();
+  var xidOk = xidVerified === true;
 
   useEffect(function () {
     if (!listingId) return undefined;
@@ -62,7 +66,7 @@ const P2PListingDetail = () => {
   var inRange = usdAmount >= listing.minAmountUsd && usdAmount <= listing.maxAmountUsd;
 
   async function handleReview() {
-    if (submittingRef.current || usdAmount <= 0 || !inRange) return;
+    if (!xidOk || submittingRef.current || usdAmount <= 0 || !inRange) return;
     submittingRef.current = true;
     setIsSubmitting(true);
     setStatusMsg(null);
@@ -118,8 +122,12 @@ const P2PListingDetail = () => {
         All trades settle instantly within xWallet — no external steps needed.
       </span>
 
-      <button className="p2p-primary-btn" disabled={usdAmount <= 0 || !inRange || isSubmitting} onClick={handleReview}>
-        {isSubmitting ? "Processing..." : "Review Deal"}
+      {xidVerified === false && (
+        <XIdNotice text="Verify your xID to start a deal. You can still browse listings." />
+      )}
+
+      <button className="p2p-primary-btn" disabled={!xidOk || usdAmount <= 0 || !inRange || isSubmitting} onClick={handleReview}>
+        {isSubmitting ? "Processing..." : (xidVerified === false ? "xID required to trade" : "Review Deal")}
       </button>
     </div>
   );

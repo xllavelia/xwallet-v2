@@ -4,6 +4,8 @@ import { useNftState } from "./useNft";
 import { RARITIES, NftArt, NftIcon, NftTopbar, formatLeft, money, moneyShort, pendingText, perHour, rarityRank, rarityTitle, useNftBack, useNow } from "./nftShared";
 import { NftToast, useNftToast } from "./NftSheets";
 import { Skeleton } from "./LoadingState";
+import { useXIdStatus } from "./useXIdStatus";
+import { XIdNotice } from "./XIdRequired";
 
 function themeOf(c) {
   return "nft-t-" + (c && c.theme ? c.theme : "frost");
@@ -23,6 +25,8 @@ export default function Nft() {
   const now = useNow(1000);
   const [collecting, setCollecting] = useState(false);
   const [toast, showToast] = useNftToast();
+  const { xidVerified } = useXIdStatus();
+  const xidOk = xidVerified === true;
 
   if (!state) {
     return (
@@ -45,7 +49,7 @@ export default function Nft() {
   const nextAt = state.nextDrop && state.nextDrop.startsAt ? new Date(state.nextDrop.startsAt).getTime() : 0;
 
   function onCollect() {
-    if (collecting) return;
+    if (!xidOk || collecting) return;
     setCollecting(true);
     collect().then(function (r) {
       showToast(true, r.collected > 0 ? "Collected " + money(r.collected) : "Nothing to collect yet");
@@ -58,6 +62,9 @@ export default function Nft() {
     <div className="nft-page">
       <NftTopbar title="NFT" onBack={back} />
       <div className="nft-wrap">
+        {xidVerified === false && (
+          <XIdNotice compact text="Verify your xID to collect income and trade NFTs. Browsing stays open." />
+        )}
         <section className="nft-port">
           <div className="nft-port-top">
             <span className="nft-kicker">Portfolio value</span>
@@ -103,7 +110,7 @@ export default function Nft() {
               <span>Unclaimed income</span>
               <b className="nft-ticker">{pendingText(pending)}</b>
             </span>
-            <button className="nft-btn nft-btn--light nft-btn--sm" type="button" disabled={collecting || pending < 0.01} onClick={onCollect}>
+            <button className="nft-btn nft-btn--light nft-btn--sm" type="button" disabled={!xidOk || collecting || pending < 0.01} onClick={onCollect}>
               {collecting ? "..." : "Collect"}
             </button>
           </div>

@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { fetchDealDetail, confirmDeal, cancelDeal } from "./useP2P";
 import { backToP2PMarket } from "./p2pNav";
+import { useXIdStatus } from "./useXIdStatus";
+import { P2PXIdGate } from "./XIdRequired";
 import { Icon } from "./icons";
 
 function ChevronLeft() { return <Icon name="back" size={20} />; }
@@ -35,6 +37,8 @@ const P2PDealStatus = () => {
   dealRef.current = deal;
   dealIdRef.current = dealId;
   var isPending = deal && deal.status === "awaiting_payment";
+  var { xidVerified } = useXIdStatus();
+  var xidOk = xidVerified === true;
 
   useEffect(function () {
     mountedRef.current = true;
@@ -88,6 +92,17 @@ const P2PDealStatus = () => {
     return function () { clearInterval(iv); };
   }, [isPending]);
 
+  if (xidVerified !== true) {
+    return (
+      <P2PXIdGate
+        title={dealId ? "Deal #" + dealId : "Deal"}
+        onBack={function () { backToP2PMarket(navigate); }}
+        message="Verify your xID to view and manage P2P deals."
+        checking={xidVerified === null}
+      />
+    );
+  }
+
   if (!deal) {
     return (
       <div className="p2p-page">
@@ -100,7 +115,7 @@ const P2PDealStatus = () => {
   }
 
   async function performDealAction(action) {
-    if (busyRef.current || !deal) return;
+    if (!xidOk || busyRef.current || !deal) return;
     var operation = { dealId: dealId };
     operationRef.current = operation;
     busyRef.current = true;

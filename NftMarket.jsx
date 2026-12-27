@@ -4,6 +4,8 @@ import { RARITIES, NftArt, NftIcon, NftPortal, NftTopbar, formatLeft, money, per
 import { NftConfirm, NftCta, NftDetailSheet, NftListDialog, NftToast, itemRows, useNftToast } from "./NftSheets";
 import { Skeleton } from "./LoadingState";
 import { NftTile } from "./NftInventory";
+import { useXIdStatus } from "./useXIdStatus";
+import { XIdNotice } from "./XIdRequired";
 
 const TABS = [
   ["game", "xwallet"],
@@ -53,6 +55,8 @@ export default function NftMarket() {
   const [picker, setPicker] = useState(false);
   const [listing, setListing] = useState(null);
   const [toast, showToast] = useNftToast();
+  const { xidVerified } = useXIdStatus();
+  const xidOk = xidVerified === true;
 
   const config = nft.state ? nft.state.config : null;
   let rows = [];
@@ -78,6 +82,7 @@ export default function NftMarket() {
 
   function doBuy() {
     const row = buying;
+    if (!xidOk || !row) { setBuying(null); return Promise.resolve(); }
     const req = row.kind === "game" ? buyGame(row.raw.templateId, row.price) : buyListing(row.raw.id);
     return req.then(function (item) { finishBuy(item, row.price); }).catch(function (e) {
       setBuying(null);
@@ -87,6 +92,7 @@ export default function NftMarket() {
   }
 
   function doUnlist(row) {
+    if (!xidOk || !row) return;
     unlist(row.item.id).then(function () {
       setOpen(null);
       nft.refresh().catch(function () {});
@@ -95,6 +101,7 @@ export default function NftMarket() {
   }
 
   function doList(price) {
+    if (!xidOk || !listing) return Promise.resolve();
     return nft.list(listing.id, price).then(function () {
       setListing(null);
       setOpen(null);
@@ -137,9 +144,12 @@ export default function NftMarket() {
   return (
     <div className="nft-page">
       <NftTopbar title="Market" onBack={back} right={
-        <button className="nft-round" type="button" onClick={function () { setPicker(true); }} aria-label="List an NFT"><NftIcon name="plus" /></button>
+        <button className="nft-round" type="button" disabled={!xidOk} onClick={function () { if (xidOk) setPicker(true); }} aria-label="List an NFT"><NftIcon name="plus" /></button>
       } />
       <div className="nft-wrap">
+        {xidVerified === false && (
+          <XIdNotice compact text="Verify your xID to buy, sell or list NFTs. Browsing the market stays open." />
+        )}
         {market && (market.recent || []).length > 0 && (
           <div className="nft-recent" aria-label="Recent sales">
             {market.recent.map(function (s, i) {
@@ -191,7 +201,7 @@ export default function NftMarket() {
             <span className="nft-empty-art"><NftIcon name="store" /></span>
             <b>{tab === "mine" ? "You have no listings" : tab === "players" ? "No player listings yet" : "Sold out for now"}</b>
             <span>{tab === "game" ? "New stock arrives with every restock and drop." : "List an NFT from your inventory at any price."}</span>
-            {tab !== "game" && <button className="nft-btn nft-btn--light" type="button" onClick={function () { setPicker(true); }}>List an NFT</button>}
+            {tab !== "game" && <button className="nft-btn nft-btn--light" type="button" disabled={!xidOk} onClick={function () { if (xidOk) setPicker(true); }}>List an NFT</button>}
           </div>
         )}
 
@@ -206,12 +216,12 @@ export default function NftMarket() {
         )}
       </div>
 
-      <NftDetailSheet item={open ? open.item : null} onClose={function () { setOpen(null); }} owner={sheet ? sheet.owner : ""} metrics={sheet ? sheet.metrics : null} rows={sheet ? sheet.rows : null}>
-        {open && !open.mine && <NftCta icon="wallet" label={"Buy for " + money(open.price)} onClick={function () { setBuying(open); }} />}
+      <NftDetailSheet item={open ? open.item : null} onClose={function () { setOpen(null); }} owner={sheet ? sheet.owner : ""} metrics={sheet ? sheet.metrics : null} rows={sheet ? sheet.rows : null} note={xidVerified === false ? { text: "xID verification is required to trade NFTs." } : null}>
+        {open && !open.mine && <NftCta icon="wallet" label={"Buy for " + money(open.price)} disabled={!xidOk} onClick={function () { if (xidOk) setBuying(open); }} />}
         {open && open.mine && (
           <>
-            <NftCta icon="tag" label="Change price" onClick={function () { setListing(Object.assign({}, open.item, { listingId: open.raw.id, listPrice: open.price })); }} />
-            <button className="nft-btn nft-btn--glass nft-btn--block" type="button" onClick={function () { doUnlist(open); }}>Remove listing</button>
+            <NftCta icon="tag" label="Change price" disabled={!xidOk} onClick={function () { if (xidOk) setListing(Object.assign({}, open.item, { listingId: open.raw.id, listPrice: open.price })); }} />
+            <button className="nft-btn nft-btn--glass nft-btn--block" type="button" disabled={!xidOk} onClick={function () { doUnlist(open); }}>Remove listing</button>
           </>
         )}
       </NftDetailSheet>

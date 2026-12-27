@@ -11,6 +11,7 @@ import { qrPayload, usd } from "./ProfileShared";
 import { NftArt, rarityTitle } from "./nftShared";
 import { Icon } from "./icons";
 import { haptic } from "./haptic";
+import XIdVerify from "./XIdVerify";
 import "./xid.css";
 
 function hashSeed(input) {
@@ -240,26 +241,36 @@ export default function XIdOverlay({ open, onClose, profile: initialProfile, pla
   const [toast, setToast] = useState("");
   const [scanning, setScanning] = useState(false);
   const [verified, setVerified] = useState(true);
-  const [xidAllowed, setXidAllowed] = useState(null);
+  const [xidStatus, setXidStatus] = useState(null);
   const [ownExtra, setOwnExtra] = useState(null);
 
+  const resolvedId = initialProfile?.playerId || targetId || "";
+
+  const reloadXidStatus = () => {
+    if (!resolvedId) return;
+    authFetch("/xid/status?playerId=" + encodeURIComponent(resolvedId))
+      .then((res) => {
+        setXidStatus(res || { xidVerified: false, sealType: "none", sealLabel: "UNVERIFIED", sealCode: "" });
+      })
+      .catch(() => {});
+  };
+
   useEffect(() => {
-    if (!open || !own) {
-      setXidAllowed(null);
+    if (!open || !resolvedId) {
+      setXidStatus(null);
       return;
     }
     let alive = true;
-    authFetch("/auth/me")
-      .then((me) => {
-        if (alive) setXidAllowed(Boolean(me?.xidVerified));
+    setXidStatus(null);
+    authFetch("/xid/status?playerId=" + encodeURIComponent(resolvedId))
+      .then((res) => {
+        if (alive) setXidStatus(res || { xidVerified: false, sealType: "none", sealLabel: "UNVERIFIED", sealCode: "" });
       })
       .catch(() => {
-        if (alive) setXidAllowed(false);
+        if (alive) setXidStatus({ xidVerified: false, sealType: "none", sealLabel: "UNVERIFIED", sealCode: "" });
       });
     return () => { alive = false; };
-  }, [open, own]);
-
-  const resolvedId = initialProfile?.playerId || targetId || "";
+  }, [open, resolvedId]);
 
   useEffect(() => {
     if (!open || own || !resolvedId || !/^\d{6}$/.test(resolvedId)) {
@@ -385,24 +396,71 @@ export default function XIdOverlay({ open, onClose, profile: initialProfile, pla
     ? { duration: 0.01 }
     : { type: "spring", stiffness: 420, damping: 32, mass: 0.78 };
 
-  if (open && own && xidAllowed === false) {
+  if (open && xidStatus === null) {
     return createPortal(
       <div className="xid-backdrop" onClick={onClose}>
-        <div className="xid-shell" style={{ padding: "22px 20px", textAlign: "center", background: "#1c1c1c", boxShadow: "none" }} onClick={(e) => e.stopPropagation()}>
-          <div style={{ width: 48, height: 48, borderRadius: 999, background: "#262626", color: "#f0dfad", display: "inline-flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
-            <Icon name="lock" />
-          </div>
-          <h2 style={{ margin: "0 0 8px", fontSize: 15, fontWeight: 600 }}>xID not verified</h2>
-          <p style={{ margin: "0 0 18px", fontSize: 11, lineHeight: 1.5, color: "rgba(255,255,255,0.55)" }}>
-            xID is issued after admin verification. Without xID you cannot send transfers, claim Battle Pass rewards, or redeem promocodes.
-          </p>
-          <button
-            type="button"
-            onClick={onClose}
-            style={{ width: "100%", height: 40, borderRadius: 14, border: "none", background: "#f0dfad", color: "#141414", fontFamily: "Unbounded, sans-serif", fontSize: 11, fontWeight: 600, cursor: "pointer" }}
-          >
-            Got it
-          </button>
+        <div className="xid-shell" style={{ padding: "26px 20px", textAlign: "center", background: "#1c1c1c", boxShadow: "none" }} onClick={(e) => e.stopPropagation()}>
+          <span style={{ fontSize: 11, color: "rgba(255,255,255,0.55)" }}>Checking xID…</span>
+        </div>
+      </div>,
+      document.body
+    );
+  }
+
+  if (open && !xidStatus?.xidVerified) {
+    return createPortal(
+      <div className="xid-backdrop" onClick={onClose}>
+        <div
+          className="xid-shell"
+          style={{
+            padding: "22px 20px",
+            textAlign: own ? "left" : "center",
+            background: "#1c1c1c",
+            boxShadow: "none",
+            maxHeight: "88dvh",
+            overflowY: "auto",
+            border: "none",
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {own ? (
+            <>
+              <div style={{ textAlign: "center", marginBottom: 14 }}>
+                <div style={{ width: 48, height: 48, borderRadius: 999, background: "#262626", color: "var(--xlavelia)", display: "inline-flex", alignItems: "center", justifyContent: "center", marginBottom: 12 }}>
+                  <Icon name="lock" />
+                </div>
+                <h2 style={{ margin: "0 0 8px", fontSize: 15, fontWeight: 600 }}>xID not verified</h2>
+                <p style={{ margin: 0, fontSize: 11, lineHeight: 1.5, color: "rgba(255,255,255,0.55)" }}>
+                  Verify with Telegram to unlock transfers, P2P trading, the NFT market and Battle Pass rewards.
+                </p>
+              </div>
+              <XIdVerify onVerified={reloadXidStatus} />
+              <button
+                type="button"
+                onClick={onClose}
+                style={{ width: "100%", height: 40, borderRadius: 14, border: "none", background: "#262626", color: "rgba(255,255,255,0.82)", fontFamily: "Unbounded, sans-serif", fontSize: 11, fontWeight: 600, cursor: "pointer", marginTop: 10 }}
+              >
+                Close
+              </button>
+            </>
+          ) : (
+            <>
+              <div style={{ width: 48, height: 48, borderRadius: 999, background: "#262626", color: "#f0dfad", display: "inline-flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
+                <Icon name="lock" />
+              </div>
+              <h2 style={{ margin: "0 0 8px", fontSize: 15, fontWeight: 600 }}>xID not verified</h2>
+              <p style={{ margin: "0 0 18px", fontSize: 11, lineHeight: 1.5, color: "rgba(255,255,255,0.55)" }}>
+                This user does not have a verified xID passport yet.
+              </p>
+              <button
+                type="button"
+                onClick={onClose}
+                style={{ width: "100%", height: 40, borderRadius: 14, border: "none", background: "#f0dfad", color: "#141414", fontFamily: "Unbounded, sans-serif", fontSize: 11, fontWeight: 600, cursor: "pointer" }}
+              >
+                Got it
+              </button>
+            </>
+          )}
         </div>
       </div>,
       document.body
@@ -586,7 +644,7 @@ export default function XIdOverlay({ open, onClose, profile: initialProfile, pla
               </div>
 
               {/* Счета и владения (для владельца) */}
-              {own && ownExtra?.accounts?.length ? (
+              {/* {own && ownExtra?.accounts?.length ? (
                 <div className="xid-holdings" aria-label="Accounts">
                   {ownExtra.accounts.slice(0, 5).map((acc) => (
                     <span key={acc.id || acc.key} className="xid-chip">
@@ -595,7 +653,7 @@ export default function XIdOverlay({ open, onClose, profile: initialProfile, pla
                     </span>
                   ))}
                 </div>
-              ) : null}
+              ) : null} */}
 
               {/* Витрина NFT */}
               {showcase.length ? (
@@ -629,18 +687,22 @@ export default function XIdOverlay({ open, onClose, profile: initialProfile, pla
                     playerId={pid}
                     onTap={() => {
                       haptic("light");
-                      setToast(`Issued ${issuedLabel}`);
+                      setToast(xidStatus?.sealCode ? `Seal ${xidStatus.sealCode} · Verified` : `Issued ${issuedLabel}`);
                     }}
                   />
 
                   <VisaStamp
-                    kicker="XAVERO REGISTRY"
-                    title={profile.isAdmin ? "CEO" : ownExtra?.primeTier ? String(ownExtra.primeTier).toUpperCase() : "VERIFIED"}
-                    sub={`ID ${pid}`}
-                    soft={!profile.isAdmin && !ownExtra?.primeTier}
+                    kicker={xidStatus?.isAdmin ? "XAVERO AUTHORITY" : "XAVERO REGISTRY"}
+                    title={xidStatus?.isAdmin ? "CEO" : (xidStatus?.sealLabel || "VERIFIED")}
+                    sub={xidStatus?.sealCode || `ID ${pid}`}
+                    soft={!xidStatus?.isAdmin}
                     onTap={() => {
                       haptic("light");
-                      setToast(`Passport #${pid} authentic`);
+                      setToast(
+                        xidStatus?.isAdmin
+                          ? `Admin seal ${xidStatus.sealCode}`
+                          : `User seal ${xidStatus?.sealCode || pid} authentic`
+                      );
                     }}
                   />
                 </div>

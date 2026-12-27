@@ -4,6 +4,8 @@ import { useNftState } from "./useNft";
 import { NftArt, NftIcon, NftTopbar, RARITIES, money, rarityRank, rarityTitle, useNftBack } from "./nftShared";
 import { NftConfirm, NftToast, useNftToast } from "./NftSheets";
 import { Skeleton } from "./LoadingState";
+import { useXIdStatus } from "./useXIdStatus";
+import { XIdNotice } from "./XIdRequired";
 
 // Пары: одинаковый шаблон в двух и более незалистованных копиях.
 // Редкость выше последней в списке не существует, поэтому legendary в слияние не попадает.
@@ -76,6 +78,8 @@ export default function NftMerge() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [toast, showToast] = useNftToast();
+  const { xidVerified } = useXIdStatus();
+  const xidOk = xidVerified === true;
 
   const items = (state && state.items) || [];
   const groups = useMemo(function () { return mergeGroups(items); }, [items]);
@@ -142,7 +146,7 @@ export default function NftMerge() {
   }
 
   function run() {
-    if (busy || !ready || !target) return;
+    if (!xidOk || busy || !ready || !target) return;
     setConfirm(false);
     setBusy(true);
     const call = trio ? merge(null, chosen.map(function (it) { return it.id; })) : merge(picked.templateId);
@@ -161,6 +165,9 @@ export default function NftMerge() {
     <div className={"nft-page nft-merge-page" + (trio ? " is-trio" : "")}>
       <NftTopbar title="Merge" onBack={back} />
       <div className="nft-wrap mrg-wrap">
+        {xidVerified === false && (
+          <XIdNotice compact text="Verify your xID to merge NFTs. Browsing stays open." />
+        )}
         {!state && (error
           ? <div className="upg-empty upg-center"><b>Could not load NFTs</b><span>{error}</span></div>
           : <Skeleton rows={3} hero />)}
@@ -283,8 +290,8 @@ export default function NftMerge() {
                 <div><span>Left after</span><b>{trio ? Math.max(0, rarityCount - 3) + " left" : copiesLabel(picked.items.length - 2)}</b></div>
               </div>
 
-              <button className="nft-btn nft-btn--light nft-btn--block" type="button" disabled={busy || !ready} onClick={function () { setConfirm(true); }}>
-                {busy ? "Merging..." : ready ? "Merge into " + rarityTitle(target) : "Select " + (3 - chosen.length) + " more"}
+              <button className="nft-btn nft-btn--light nft-btn--block" type="button" disabled={!xidOk || busy || !ready} onClick={function () { if (xidOk) setConfirm(true); }}>
+                {busy ? "Merging..." : xidVerified === false ? "xID required to merge" : ready ? "Merge into " + rarityTitle(target) : "Select " + (3 - chosen.length) + " more"}
               </button>
               <p className="nft-hint mrg-hint">{trio
                 ? "All three NFTs are consumed. The new NFT is random within " + (target ? rarityTitle(target) : "the next rarity") + "."
@@ -312,7 +319,7 @@ export default function NftMerge() {
       </div>
 
       <NftConfirm
-        open={confirm && ready && !!target}
+        open={confirm && xidOk && ready && !!target}
         title={trio ? "Merge these three?" : "Merge these copies?"}
         text={ready && target ? (trio
           ? namesOf(chosen) + " will be consumed. You will receive one random " + rarityTitle(target) + " NFT from any collection."

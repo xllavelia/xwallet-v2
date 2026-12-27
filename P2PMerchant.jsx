@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMerchantStatus, useMyListings, becomeMerchant, withdrawMerchantDeposit, closeListing } from "./useP2P";
 import { backToP2PMarket } from "./p2pNav";
+import { useXIdStatus } from "./useXIdStatus";
+import { P2PXIdGate } from "./XIdRequired";
 import { Icon } from "./icons";
 
 function ChevronLeft() { return <Icon name="back" size={20} />; }
@@ -12,10 +14,24 @@ const P2PMerchant = () => {
   var { listings, refresh: refreshListings } = useMyListings();
   var [isBusy, setIsBusy] = useState(false);
   var [statusMsg, setStatusMsg] = useState(null);
+  var { xidVerified } = useXIdStatus();
+  var xidOk = xidVerified === true;
+
+  if (xidVerified !== true) {
+    return (
+      <P2PXIdGate
+        title="Merchant"
+        onBack={function () { backToP2PMarket(navigate); }}
+        message="Verify your xID to become a merchant and manage listings."
+        checking={xidVerified === null}
+      />
+    );
+  }
 
   if (!status) return <div className="p2p-page"></div>;
 
   async function handleBecomeMerchant() {
+    if (!xidOk) return;
     setIsBusy(true);
     setStatusMsg(null);
     try {
@@ -36,6 +52,7 @@ const P2PMerchant = () => {
 
 
   async function handleWithdraw() {
+    if (!xidOk) return;
     setIsBusy(true);
     setStatusMsg(null);
     try {
@@ -49,6 +66,7 @@ const P2PMerchant = () => {
   }
 
   async function handleCloseListing(id) {
+    if (!xidOk) return;
     setIsBusy(true);
     try {
       await closeListing(id);

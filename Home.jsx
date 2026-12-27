@@ -20,7 +20,7 @@ import { Icon } from "./icons";
 import { haptic } from "./haptic";
 
 // git add .
-// git commit -m "add notification, verefy and anti-abuse!"
+// git commit -m "add tg-code for verefy"
 // git push -u origin main 
 
 // git commit -m "fix"

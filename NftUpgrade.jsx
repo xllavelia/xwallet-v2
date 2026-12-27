@@ -5,6 +5,8 @@ import { useNftState } from "./useNft";
 import { NftArt, NftIcon, NftTopbar, money, rarityTitle, useNftBack } from "./nftShared";
 import { NftConfirm, NftToast, useNftToast } from "./NftSheets";
 import { Skeleton } from "./LoadingState";
+import { useXIdStatus } from "./useXIdStatus";
+import { XIdNotice } from "./XIdRequired";
 
 const RADIUS = 100;
 const CIRC = 2 * Math.PI * RADIUS;
@@ -94,6 +96,8 @@ export default function NftUpgrade() {
   const wheelTimerRef = useRef(null);
   const mountedRef = useRef(true);
   const spinRef = useRef(false);
+  const { xidVerified } = useXIdStatus();
+  const xidOk = xidVerified === true;
 
   const items = ((state && state.items) || []).filter(function (it) { return !it.listingId; });
   const source = view ? view.item : items.find(function (it) { return it.id === sourceId; }) || null;
@@ -166,7 +170,7 @@ export default function NftUpgrade() {
   }
 
   function run() {
-    if (!source || !target || busy || spinRef.current) return;
+    if (!xidOk || !source || !target || busy || spinRef.current) return;
     spinRef.current = true;
     setConfirm(false);
     setLand(false);
@@ -209,6 +213,9 @@ export default function NftUpgrade() {
     <div className="nft-page nft-upgrade-page">
       <NftTopbar title="Upgrade" onBack={back} />
       <div className="nft-wrap upg-wrap">
+        {xidVerified === false && (
+          <XIdNotice compact text="Verify your xID to upgrade NFTs. Browsing stays open." />
+        )}
         {!state && (error
           ? <div className="upg-empty upg-center"><b>Could not load NFTs</b><span>{error}</span></div>
           : <Skeleton rows={3} hero />)}
@@ -333,8 +340,8 @@ export default function NftUpgrade() {
                   <div><span>Potential</span><b>{money(target.basePrice - source.value)}</b></div>
                 </div>
 
-                <button className="nft-btn nft-btn--light nft-btn--block" type="button" disabled={busy} onClick={function () { setConfirm(true); }}>
-                  {spin ? "Spinning..." : "Upgrade · " + pct(target.chance)}
+                <button className="nft-btn nft-btn--light nft-btn--block" type="button" disabled={!xidOk || busy} onClick={function () { if (xidOk) setConfirm(true); }}>
+                  {spin ? "Spinning..." : xidVerified === false ? "xID required to upgrade" : "Upgrade · " + pct(target.chance)}
                 </button>
                 <p className="nft-hint upg-hint">Your NFT is consumed either way.</p>
               </div>
@@ -363,7 +370,7 @@ export default function NftUpgrade() {
       </div>
 
       <NftConfirm
-        open={confirm && !!source && !!target}
+        open={confirm && xidOk && !!source && !!target}
         title="Start the upgrade?"
         text={source && target ? source.name + " #" + source.serial + " will be consumed. You have a " + pct(target.chance) + " chance to receive " + target.name + " worth " + money(target.basePrice) + ". On a miss nothing is returned." : ""}
         confirm="Upgrade now"

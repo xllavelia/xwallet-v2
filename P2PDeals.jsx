@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMyDeals } from "./useP2P";
 import { backToP2PMarket } from "./p2pNav";
+import { useXIdStatus } from "./useXIdStatus";
+import { P2PXIdGate } from "./XIdRequired";
 import { Icon } from "./icons";
 
 function ChevronLeft() { return <Icon name="back" size={20} />; }
@@ -10,10 +12,22 @@ const P2PDeals = () => {
   const navigate = useNavigate();
   var [activeTab, setActiveTab] = useState("active");
   var { deals } = useMyDeals(activeTab === "active");
+  var { xidVerified } = useXIdStatus();
 
 function roadDealState(d) {
   navigate("/p2pdeal?dealId=" + encodeURIComponent(d.id));
 }
+
+  if (xidVerified !== true) {
+    return (
+      <P2PXIdGate
+        title="My Deals"
+        onBack={function () { backToP2PMarket(navigate); }}
+        message="Verify your xID to view and manage P2P deals."
+        checking={xidVerified === null}
+      />
+    );
+  }
 
   return (
     <div className="p2p-page">

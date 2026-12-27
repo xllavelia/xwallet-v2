@@ -4,6 +4,8 @@ import { useNftState } from "./useNft";
 import { RARITIES, NftArt, NftIcon, NftTopbar, money, perHour, rarityRank, rarityTitle, useNftBack } from "./nftShared";
 import { NftConfirm, NftCta, NftDetailSheet, NftListDialog, NftToast, itemRows, useNftToast } from "./NftSheets";
 import { Skeleton } from "./LoadingState";
+import { useXIdStatus } from "./useXIdStatus";
+import { XIdNotice } from "./XIdRequired";
 
 const SORTS = [
   ["value", "Value"],
@@ -50,6 +52,8 @@ export default function NftInventory() {
   const [listing, setListing] = useState(null);
   const [confirm, setConfirm] = useState(false);
   const [toast, showToast] = useNftToast();
+  const { xidVerified } = useXIdStatus();
+  const xidOk = xidVerified === true;
 
   const items = state ? state.items || [] : [];
   const counts = useMemo(function () {
@@ -64,6 +68,7 @@ export default function NftInventory() {
 
   function doSell() {
     const it = open;
+    if (!xidOk || !it) { setConfirm(false); return Promise.resolve(); }
     return sell(it.id).then(function (r) {
       setConfirm(false);
       setOpenId(null);
@@ -75,6 +80,7 @@ export default function NftInventory() {
   }
 
   function doList(price) {
+    if (!xidOk || !listing) return Promise.resolve();
     return list(listing.id, price).then(function () {
       setListing(null);
       showToast(true, "Listed for " + money(price));
@@ -82,6 +88,7 @@ export default function NftInventory() {
   }
 
   function doUnlist() {
+    if (!xidOk || !open) return;
     unlist(open.id).then(function () {
       showToast(true, "Listing removed");
     }).catch(function (e) { showToast(false, e.message || "Could not remove the listing"); });
@@ -97,6 +104,9 @@ export default function NftInventory() {
         </div>
       } />
       <div className="nft-wrap">
+        {xidVerified === false && (
+          <XIdNotice compact text="Verify your xID to sell, list or unlist NFTs. Browsing stays open." />
+        )}
         {!state && (error
           ? <div className="nft-empty"><b>Could not load NFTs</b><span>{error}</span></div>
           : <Skeleton rows={3} hero />)}
@@ -161,17 +171,18 @@ export default function NftInventory() {
           { icon: "bolt", label: "Earns", value: perHour(open.incomeHour) }
         ] : null}
         rows={open ? itemRows(open, open.listingId ? [["Listed at", money(open.listPrice)]] : []) : null}
+        note={xidVerified === false ? { text: "xID verification is required to trade NFTs." } : null}
       >
         {open && !open.listingId && (
           <>
-            <NftCta icon="wallet" label={"Sell instantly · " + money(open.instantPrice)} onClick={function () { setConfirm(true); }} />
-            <button className="nft-btn nft-btn--glass nft-btn--block" type="button" onClick={function () { setListing(open); }}>List on market</button>
+            <NftCta icon="wallet" label={"Sell instantly · " + money(open.instantPrice)} disabled={!xidOk} onClick={function () { if (xidOk) setConfirm(true); }} />
+            <button className="nft-btn nft-btn--glass nft-btn--block" type="button" disabled={!xidOk} onClick={function () { if (xidOk) setListing(open); }}>List on market</button>
           </>
         )}
         {open && open.listingId && (
           <>
-            <NftCta icon="tag" label="Change price" onClick={function () { setListing(open); }} />
-            <button className="nft-btn nft-btn--glass nft-btn--block" type="button" onClick={doUnlist}>Remove listing</button>
+            <NftCta icon="tag" label="Change price" disabled={!xidOk} onClick={function () { if (xidOk) setListing(open); }} />
+            <button className="nft-btn nft-btn--glass nft-btn--block" type="button" disabled={!xidOk} onClick={doUnlist}>Remove listing</button>
           </>
         )}
       </NftDetailSheet>

@@ -5,6 +5,8 @@ import { NftArt, NftIcon, NftTopbar, RarityPill, formatLeft, money, perHour, rar
 import { NftConfirm, NftToast, useNftToast } from "./NftSheets";
 import { Skeleton } from "./LoadingState";
 import NftClaimOverlay from "./NftClaimOverlay";
+import { useXIdStatus } from "./useXIdStatus";
+import { XIdNotice } from "./XIdRequired";
 
 function avgPrice(templates, rarity) {
   const list = templates.filter(function (t) { return t.rarity === rarity; });
@@ -58,6 +60,8 @@ export default function NftCollection() {
   const [buying, setBuying] = useState(null);
   const [opened, setOpened] = useState(null);
   const [toast, showToast] = useNftToast();
+  const { xidVerified } = useXIdStatus();
+  const xidOk = xidVerified === true;
 
   const c = state ? (state.collections || []).find(function (x) { return x.id === id; }) : null;
 
@@ -90,6 +94,7 @@ export default function NftCollection() {
 
   function doBuy() {
     const pack = buying;
+    if (!xidOk || !pack) { setBuying(null); return Promise.resolve(); }
     return buyPack(pack.id).then(function (r) {
       setBuying(null);
       setOpened({ name: pack.name, items: r.items || [] });
@@ -103,6 +108,9 @@ export default function NftCollection() {
     <div className="nft-page">
       <NftTopbar title="Drop" onBack={back} />
       <div className="nft-wrap">
+        {xidVerified === false && (
+          <XIdNotice compact text="Verify your xID to buy packs and trade NFTs. Browsing stays open." />
+        )}
         <section className={"nft-hero nft-t-" + c.theme}>
           <div className="nft-hero-arts">
             {templates.slice(0, 3).map(function (t, i) {
@@ -161,8 +169,8 @@ export default function NftCollection() {
                       <b>{money(pk.price)}</b>
                       <small>{"Avg value " + money(ev) + " · " + left + " left"}</small>
                     </span>
-                    <button className="nft-btn nft-btn--light nft-btn--sm" type="button" disabled={left === 0} onClick={function () { setBuying(pk); }}>
-                      {left === 0 ? "Sold out" : "Buy"}
+                    <button className="nft-btn nft-btn--light nft-btn--sm" type="button" disabled={!xidOk || left === 0} onClick={function () { if (xidOk && left > 0) setBuying(pk); }}>
+                      {left === 0 ? "Sold out" : xidVerified === false ? "xID required" : "Buy"}
                     </button>
                   </div>
                   <span className="nft-pack-stock"><i style={{ width: (pk.stock ? left / pk.stock * 100 : 0) + "%" }} /></span>
@@ -194,7 +202,7 @@ export default function NftCollection() {
       </div>
 
       <NftConfirm
-        open={!!buying}
+        open={!!buying && xidOk}
         title={buying ? "Buy " + buying.name + "?" : ""}
         text={buying ? buying.caption + " from " + c.name + ". The NFTs are revealed right after payment." : ""}
         confirm={buying ? "Pay " + money(buying.price) : "Pay"}

@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { createListing, fetchMarketPrice } from "./useP2P";
 import { CRYPTO_ASSETS, STOCK_ASSETS } from "./p2pAssets";
 import { backToP2PMarket } from "./p2pNav";
+import { useXIdStatus } from "./useXIdStatus";
+import { P2PXIdGate } from "./XIdRequired";
 import { Icon } from "./icons";
 
 function ChevronLeft() { return <Icon name="back" size={20} />; }
@@ -20,6 +22,8 @@ const P2PCreateListing = () => {
   var [isSubmitting, setIsSubmitting] = useState(false);
   var [statusMsg, setStatusMsg] = useState(null);
   var submittingRef = useRef(false);
+  var { xidVerified } = useXIdStatus();
+  var xidOk = xidVerified === true;
 
   useEffect(function () {
     if (assetClass === "lavx") { setAsset("LAVX"); return; }
@@ -47,7 +51,7 @@ const P2PCreateListing = () => {
     var amountNum = parseFloat(baseAmount);
     var minNum = parseFloat(minUsd);
     var maxNum = parseFloat(maxUsd);
-    if (submittingRef.current) return;
+    if (submittingRef.current || !xidOk) return;
     if (!rateNum || !amountNum || !minNum || !maxNum) {
       setStatusMsg("Fill in all fields");
       return;
@@ -68,6 +72,17 @@ const P2PCreateListing = () => {
       submittingRef.current = false;
       setIsSubmitting(false);
     }
+  }
+
+  if (xidVerified !== true) {
+    return (
+      <P2PXIdGate
+        title="Create Listing"
+        onBack={function () { backToP2PMarket(navigate); }}
+        message="Verify your xID to create P2P listings. You can still browse listings."
+        checking={xidVerified === null}
+      />
+    );
   }
 
   return (

@@ -294,8 +294,11 @@ export default function NotificationCenter() {
               whileTap={{ scale: 0.92 }}
               onClick={openFromPill}
             >
-              <span className="xnt-pill-icon" style={{ background: "transparent" }}>
-                <AssetLogo symbol={livePerp.symbol} size={24} />
+              <span className="xnt-pill-icon xnt-live-icon">
+                <NotifGlyph name="trade" />
+                <span className="xnt-live-coin xnt-live-coin--sm">
+                  <AssetLogo code={livePerp.symbol} label={livePerp.symbol} />
+                </span>
               </span>
               <span className="xnt-pill-body">
                 <span className="xnt-pill-title">
@@ -497,8 +500,11 @@ export default function NotificationCenter() {
                     {livePerp ? (
                       <div className="xnt-live-card" style={{ "--xnt-accent": getModuleColor("trade", settings) }}>
                         <div className="xnt-card-row">
-                          <span className="xnt-card-icon" style={{ background: "transparent" }}>
-                            <AssetLogo symbol={livePerp.symbol} size={36} />
+                          <span className="xnt-card-icon xnt-live-icon">
+                            <NotifGlyph name="trade" />
+                            <span className="xnt-live-coin">
+                              <AssetLogo code={livePerp.symbol} label={livePerp.symbol} />
+                            </span>
                           </span>
                           <div className="xnt-card-info">
                             <div className="xnt-card-top">

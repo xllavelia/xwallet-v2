@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useMerchantStatus, useMyDeals } from "./useP2P";
 import { backFromP2PHub, goToP2PModule } from "./p2pNav";
 import { backToP2PMarket } from "./p2pNav";
+import { useXIdStatus } from "./useXIdStatus";
+import { XIdNotice } from "./XIdRequired";
 import { Icon } from "./icons";
 
 function ChevronLeft() { return <Icon name="back" size={20} />; }
@@ -17,6 +19,7 @@ const P2PMarket = () => {
   const navigate = useNavigate();
   var { status } = useMerchantStatus();
   var { deals: activeDeals } = useMyDeals(true);
+  var { xidVerified } = useXIdStatus();
 
   return (
     <div className="p2p-page">
@@ -31,6 +34,10 @@ const P2PMarket = () => {
           Exchange assets directly with other xWallet users
         </p>
       </div>
+
+      {xidVerified === false && (
+        <XIdNotice text="Verify your xID to create listings and trade on P2P. You can still browse listings." />
+      )}
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <div className="p2p-card" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, cursor: "pointer" }} onClick={() => goToP2PModule(navigate, "/p2pbrowse", { side: "buy" })}>
@@ -48,7 +55,7 @@ const P2PMarket = () => {
           <div className="p2p-menu-icon"><StorefrontIcon /></div>
           <div className="p2p-menu-text">
             <span className="p2p-menu-title">{status && status.isMerchant ? "Merchant Dashboard" : "Become a Merchant"}</span>
-            <span className="p2p-menu-sub">{status && status.isMerchant ? (status.totalDeals + " deals · " + status.successRate.toFixed(0) + "% success") : "Earn from P2P trading"}</span>
+            <span className="p2p-menu-sub">{xidVerified === false ? "Requires xID" : status && status.isMerchant ? (status.totalDeals + " deals · " + status.successRate.toFixed(0) + "% success") : "Earn from P2P trading"}</span>
           </div>
           <span className="p2p-menu-chevron">›</span>
         </div>
@@ -59,7 +66,7 @@ const P2PMarket = () => {
           <div className="p2p-menu-icon"><ListIcon /></div>
           <div className="p2p-menu-text">
             <span className="p2p-menu-title">My Deals</span>
-            <span className="p2p-menu-sub">{activeDeals.length > 0 ? (activeDeals.length + " active") : "No active deals"}</span>
+            <span className="p2p-menu-sub">{xidVerified === false ? "Requires xID" : activeDeals.length > 0 ? (activeDeals.length + " active") : "No active deals"}</span>
           </div>
           <span className="p2p-menu-chevron">›</span>
         </div>

@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import Home from "./Home";
 import { useAuthStatus } from "./AuthStatusContext";
+import { linkTelegramAccount } from "./telegramLink";
 
 var SESSION_KEY = "xw_session";
 var TOKEN_KEY = "xw_token";
@@ -55,6 +56,12 @@ function RootGate() {
 
     return function () { cancelled = true; };
   }, [retryTick]);
+
+  // Если приложение открыто внутри Telegram (Mini App), привязываем telegram_id к аккаунту,
+  // чтобы бот мог писать пользователю в чат.
+  useEffect(function () {
+    if (status === "authed") linkTelegramAccount();
+  }, [status]);
 
   if (status === "checking") {
     return <div className="xw-boot" role="status" aria-label="Opening xwallet"><span aria-hidden="true">x</span></div>;
