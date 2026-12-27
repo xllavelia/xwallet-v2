@@ -37,7 +37,7 @@ export function XIdNotice({ compact, text }) {
         <span style={{ display: "flex", flexDirection: "column", gap: 3, flex: 1, minWidth: 0 }}>
           <span style={{ fontSize: 13, fontWeight: 700, color: "#fff" }}>xID required</span>
           <span style={{ fontSize: 11, lineHeight: 1.5, color: "rgba(255,255,255,0.55)" }}>
-            {text || "Verify your xID with a code in Telegram to use this feature."}
+            {text || "Verify your xID with Telegram to use this feature."}
           </span>
         </span>
         <button

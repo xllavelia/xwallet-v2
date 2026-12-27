@@ -246,15 +246,6 @@ export default function XIdOverlay({ open, onClose, profile: initialProfile, pla
 
   const resolvedId = initialProfile?.playerId || targetId || "";
 
-  const reloadXidStatus = () => {
-    if (!resolvedId) return;
-    authFetch("/xid/status?playerId=" + encodeURIComponent(resolvedId))
-      .then((res) => {
-        setXidStatus(res || { xidVerified: false, sealType: "none", sealLabel: "UNVERIFIED", sealCode: "" });
-      })
-      .catch(() => {});
-  };
-
   useEffect(() => {
     if (!open || !resolvedId) {
       setXidStatus(null);
@@ -434,7 +425,7 @@ export default function XIdOverlay({ open, onClose, profile: initialProfile, pla
                   Verify with Telegram to unlock transfers, P2P trading, the NFT market and Battle Pass rewards.
                 </p>
               </div>
-              <XIdVerify onVerified={reloadXidStatus} />
+              <XIdVerify />
               <button
                 type="button"
                 onClick={onClose}

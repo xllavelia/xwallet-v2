@@ -26,6 +26,7 @@ import BalanceCard from "./BalanceCard";
 import PageTransition from "./PageTransition";
 
 const Send = lazy(() => import("./Send"));
+const TelegramOidcCallback = lazy(() => import("./TelegramOidcCallback"));
 const HomeLend = lazy(() => import("./HomeLend"));
 const Buy = lazy(() => import("./Buy"));
 const Get = lazy(() => import("./Get"));
@@ -183,6 +184,8 @@ const AppRoutes = () => {
       </Route>
 
       <Route path="/services" element={<RequireAuth><Services /></RequireAuth>} />
+
+      <Route path="/telegram/callback" element={routeElement(TelegramOidcCallback)} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
       <Route path="/admin" element={<RequireAuth><RequireAdmin>{routeElement(AdminPanel)}</RequireAdmin></RequireAuth>} />
