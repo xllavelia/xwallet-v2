@@ -3,7 +3,7 @@ import { Icon } from "./icons";
 import XIdVerify from "./XIdVerify";
 
 // Плашка-предупреждение: действий нет, пока xID не подтверждён.
-// Verify раскрывает получение кода в Telegram прямо здесь — без админа и без перехода в профиль.
+// Verify раскрывает подтверждение через Telegram прямо здесь — без админа и без перехода в профиль.
 export function XIdNotice({ compact, text }) {
   var [open, setOpen] = React.useState(false);
   return (
