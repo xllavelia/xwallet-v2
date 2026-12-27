@@ -22,7 +22,9 @@ async function authFetch(path, options) {
         var data = await res.json().catch(function () { return null; });
         if (!res.ok) {
           var message = (data && data.error) ? data.error : ("Request failed (" + res.status + ")");
-          throw new Error(message);
+          var err = new Error(message);
+          if (data && data.debug) err.debug = data.debug;
+          throw err;
         }
         return data;
       })
@@ -39,7 +41,9 @@ async function authFetch(path, options) {
 
   if (!res.ok) {
     var message = (data && data.error) ? data.error : ("Request failed (" + res.status + ")");
-    throw new Error(message);
+    var err = new Error(message);
+    if (data && data.debug) err.debug = data.debug;
+    throw err;
   }
   try { emitAutoNotification(path, method, opts.body, data); } catch (e) {}
   return data;

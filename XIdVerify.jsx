@@ -106,7 +106,9 @@ export default function XIdVerify() {
       })
       .catch(function (e) {
         setBusy(false);
-        setError(e && e.message ? e.message : "Could not verify Telegram login");
+        var msg = e && e.message ? e.message : "Could not verify Telegram login";
+        if (e && e.debug) msg = msg + " " + e.debug;
+        setError(msg);
       });
   }
 
@@ -130,7 +132,9 @@ export default function XIdVerify() {
       })
       .catch(function (e) {
         setBusy(false);
-        setError(e && e.message ? e.message : "Could not start Telegram login");
+        var msg = e && e.message ? e.message : "Could not start Telegram login";
+        if (e && e.debug) msg = msg + " " + e.debug;
+        setError(msg);
       });
   }
 
