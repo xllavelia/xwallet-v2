@@ -157,11 +157,12 @@ const Welcome = () => {
   function completeSession(data) {
     localStorage.setItem(TOKEN_KEY, data.token);
     localStorage.setItem(SESSION_KEY, "1");
+    sessionStorage.setItem("xw_pin_unlocked", "1");
     setSuccess(true);
     sessionTimer.current = setTimeout(() => {
       setStatus("authed");
       navigate("/", { replace: true });
-    }, reducedMotion ? 0 : 720);
+    }, reducedMotion ? 0 : 520);
   }
 
   async function handleGenerateId() {
@@ -293,27 +294,23 @@ const Welcome = () => {
             </div>
           </motion.div>
         ) : (
-          <motion.div key="auth" className="wlc-auth" initial={enter} animate={{ opacity: 1, y: 0 }} exit={exit} transition={transition}>
-            <div className="wlc-auth-glow" />
-            <motion.div className="wlc-auth-card" layout={!reducedMotion} transition={{ layout: { duration: reducedMotion ? 0 : 0.48, ease } }}>
+          <motion.div key="auth" className="wlc-auth" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: reducedMotion ? 0 : 0.22, ease }}>
+            <div className="wlc-auth-card">
               <LogoMark className="wlc-auth-logo" />
-              <motion.div layout="position" className="wlc-auth-heading" key={mode} initial={{ opacity: reducedMotion ? 1 : 0 }} animate={{ opacity: 1 }} transition={transition}>
+              <div className="wlc-auth-heading">
                 <h2 className="wlc-auth-title">{mode === "register" ? "Create your account" : "Welcome back"}</h2>
                 <p className="wlc-auth-subtitle">{mode === "register" ? "Set up your wallet in under a minute" : "Log in to continue trading"}</p>
-              </motion.div>
-              <motion.div layout="position" className="wlc-mode-toggle" role="tablist" aria-label="Account access">
+              </div>
+              <div className="wlc-mode-toggle" role="tablist" aria-label="Account access">
                 <div className={"wlc-mode-pill " + mode} />
                 {["register", "login"].map(value => (
                   <button key={value} type="button" role="tab" aria-selected={mode === value} aria-controls="wlc-access-form" disabled={isSubmitting || success} className={"wlc-mode-btn " + (mode === value ? "active" : "")} onClick={() => { setMode(value); setError(null); }}>
                     {value === "register" ? "Register" : "Log In"}
                   </button>
                 ))}
-              </motion.div>
-              <AnimatePresence initial={false}>
-                {error && <motion.div key={error} role="alert" className="wlc-error-banner" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: reducedMotion ? 0 : 0.24, ease }}>{error}</motion.div>}
-              </AnimatePresence>
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.form key={mode} id="wlc-access-form" className="wlc-form" onSubmit={mode === "register" ? handleRegisterSubmit : handleLoginSubmit} initial={enter} animate={{ opacity: 1, y: 0 }} exit={exit} transition={{ duration: reducedMotion ? 0 : 0.25, ease }} aria-busy={isSubmitting}>
+              </div>
+              {error ? <div role="alert" className="wlc-error-banner">{error}</div> : null}
+              <motion.form key={mode} id="wlc-access-form" className="wlc-form" onSubmit={mode === "register" ? handleRegisterSubmit : handleLoginSubmit} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.16, ease }} aria-busy={isSubmitting}>
                   {mode === "register" ? (
                     <>
                       <div className="wlc-field">
@@ -364,8 +361,7 @@ const Welcome = () => {
                     </AnimatePresence>
                   </button>
                 </motion.form>
-              </AnimatePresence>
-            </motion.div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

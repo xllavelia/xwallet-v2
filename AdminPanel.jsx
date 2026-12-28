@@ -56,6 +56,12 @@ function AdminPanel() {
   var [promoRewardType, setPromoRewardType] = useState("usdt");
   var [promoRewardValue, setPromoRewardValue] = useState("20");
   var [promoMaxUses, setPromoMaxUses] = useState("3");
+  var [promoExpiresAt, setPromoExpiresAt] = useState("");
+  var [promoRequireXId, setPromoRequireXId] = useState(false);
+  var [promoRequirePrime, setPromoRequirePrime] = useState(false);
+  var [promoOnlyNew, setPromoOnlyNew] = useState(false);
+  var [promoMinTrades, setPromoMinTrades] = useState("");
+  var [promoBatchCount, setPromoBatchCount] = useState("1");
   var [promoMsg, setPromoMsg] = useState(null);
   var [promoBusy, setPromoBusy] = useState(false);
   var [promoBusyId, setPromoBusyId] = useState(null);
@@ -91,28 +97,76 @@ function AdminPanel() {
     var code = promoCode.trim().toUpperCase();
     var val = Number(promoRewardValue);
     var maxU = promoMaxUses.trim() === "" ? null : parseInt(promoMaxUses, 10);
-    if (!code || !isFinite(val) || val <= 0 || promoBusy) return;
+    var minT = promoMinTrades.trim() === "" ? 0 : Math.max(0, parseInt(promoMinTrades, 10) || 0);
+    var batch = Math.max(1, Math.min(50, parseInt(promoBatchCount, 10) || 1));
+    if (batch === 1 && !code) return;
+    if (!isFinite(val) || val <= 0 || promoBusy) return;
     setPromoBusy(true);
     setPromoMsg(null);
     try {
-      await authFetch("/admin/promos/create", {
+      var res = await authFetch("/admin/promos/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           code: code,
           rewardType: promoRewardType,
           rewardValue: val,
-          maxUses: maxU && maxU > 0 ? maxU : null
+          maxUses: maxU && maxU > 0 ? maxU : null,
+          expiresAt: promoExpiresAt.trim(),
+          requireXId: promoRequireXId,
+          requirePrime: promoRequirePrime,
+          onlyNewUsers: promoOnlyNew,
+          minTrades: minT,
+          batchCount: batch
         })
       });
       setPromoCode("");
+      setPromoExpiresAt("");
+      setPromoMinTrades("");
+      setPromoBatchCount("1");
+      setPromoRequireXId(false);
+      setPromoRequirePrime(false);
+      setPromoOnlyNew(false);
       setPromoFormOpen(false);
-      pushToast("Promo " + code + " created");
+      if (batch > 1 && res && Array.isArray(res.items)) {
+        var joined = res.items.map(function (it) { return it.code; }).join("\n");
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(joined).catch(function () {});
+        }
+        setPromoMsg({ ok: true, text: "Created " + res.items.length + " codes (copied to clipboard)" });
+        pushToast("Generated " + res.items.length + " codes");
+      } else {
+        pushToast("Promo " + code + " created");
+      }
       loadPromos();
     } catch (err) {
       setPromoMsg({ ok: false, text: err.message || "Error" });
     } finally {
       setPromoBusy(false);
+    }
+  }
+
+  async function handleTogglePromo(p) {
+    if (promoBusyId != null) return;
+    setPromoBusyId(p.id);
+    setPromoMsg(null);
+    try {
+      var next = !p.isActive;
+      await authFetch("/admin/promos/toggle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: p.id, isActive: next })
+      });
+      setPromos(function (prev) {
+        return prev.map(function (item) {
+          return item.id === p.id ? Object.assign({}, item, { isActive: next }) : item;
+        });
+      });
+      pushToast(p.code + (next ? " enabled" : " disabled"));
+    } catch (err) {
+      setPromoMsg({ ok: false, text: err.message || "Error" });
+    } finally {
+      setPromoBusyId(null);
     }
   }
 
@@ -685,7 +739,7 @@ function AdminPanel() {
           <div className="adn-form">
             <input
               className="adn-input"
-              placeholder="PROMO CODE (max 20 chars)"
+              placeholder={Number(promoBatchCount) > 1 ? "PREFIX (optional, e.g. TG)" : "PROMO CODE (max 20 chars)"}
               aria-label="Promo code"
               maxLength={20}
               value={promoCode}
@@ -716,24 +770,72 @@ function AdminPanel() {
               value={promoRewardValue}
               onChange={function (e) { setPromoRewardValue(e.target.value); }}
             />
-            <input
-              className="adn-input"
-              type="number"
-              min="1"
-              placeholder="Max activations (empty = unlimited)"
-              aria-label="Max activations"
-              value={promoMaxUses}
-              onChange={function (e) { setPromoMaxUses(e.target.value); }}
-            />
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              <input
+                className="adn-input"
+                type="number"
+                min="1"
+                placeholder="Max uses (empty = ∞)"
+                aria-label="Max activations"
+                value={promoMaxUses}
+                onChange={function (e) { setPromoMaxUses(e.target.value); }}
+              />
+              <input
+                className="adn-input"
+                type="number"
+                min="1"
+                max="50"
+                placeholder="Batch count (1-50)"
+                aria-label="Batch count"
+                value={promoBatchCount}
+                onChange={function (e) { setPromoBatchCount(e.target.value); }}
+              />
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              <input
+                className="adn-input"
+                type="datetime-local"
+                aria-label="Expires at"
+                value={promoExpiresAt}
+                onChange={function (e) { setPromoExpiresAt(e.target.value); }}
+              />
+              <input
+                className="adn-input"
+                type="number"
+                min="0"
+                placeholder="Min closed trades"
+                aria-label="Min closed trades"
+                value={promoMinTrades}
+                onChange={function (e) { setPromoMinTrades(e.target.value); }}
+              />
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: 11, color: "rgba(255,255,255,0.75)" }}>
+              <label style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+                <input type="checkbox" checked={promoRequireXId} onChange={function (e) { setPromoRequireXId(e.target.checked); }} />
+                <span>Require xID</span>
+              </label>
+              <label style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+                <input type="checkbox" checked={promoRequirePrime} onChange={function (e) { setPromoRequirePrime(e.target.checked); }} />
+                <span>Require Prime</span>
+              </label>
+              <label style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+                <input type="checkbox" checked={promoOnlyNew} onChange={function (e) { setPromoOnlyNew(e.target.checked); }} />
+                <span>New users (&le;7d)</span>
+              </label>
+            </div>
             <div className="adn-form-foot">
-              <span className="adn-limit">{promoMaxUses.trim() ? "Limit: " + promoMaxUses + " users" : "Unlimited uses"}</span>
+              <span className="adn-limit">
+                {Number(promoBatchCount) > 1
+                  ? "Batch: " + Math.min(50, Number(promoBatchCount)) + " codes"
+                  : (promoMaxUses.trim() ? "Limit: " + promoMaxUses + " users" : "Unlimited uses")}
+              </span>
               <button
                 type="button"
                 className="adn-publish-btn"
-                disabled={promoBusy || !promoCode.trim() || !(Number(promoRewardValue) > 0)}
+                disabled={promoBusy || (Number(promoBatchCount) <= 1 && !promoCode.trim()) || !(Number(promoRewardValue) > 0)}
                 onClick={handleCreatePromo}
               >
-                {promoBusy ? "Creating…" : "Create"}
+                {promoBusy ? "Creating…" : (Number(promoBatchCount) > 1 ? "Generate batch" : "Create")}
               </button>
             </div>
           </div>
@@ -775,6 +877,16 @@ function AdminPanel() {
                     <span className="adn-item-date">{formatNewsDate(p.createdAt)}</span>
                   </div>
                   <h3 className="adn-item-title">{formatPromoReward(p)}</h3>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8, fontSize: 10 }}>
+                    <span style={{ padding: "2px 6px", borderRadius: 999, background: p.isActive ? "rgba(48,209,88,0.16)" : "rgba(255,95,87,0.16)", color: p.isActive ? "#30d158" : "#ff5f57" }}>
+                      {p.isActive ? "ACTIVE" : "OFF"}
+                    </span>
+                    {p.requireXId && <span style={{ padding: "2px 6px", borderRadius: 999, background: "#262626", color: "#f0dfad" }}>xID</span>}
+                    {p.requirePrime && <span style={{ padding: "2px 6px", borderRadius: 999, background: "#262626", color: "#bf5af2" }}>Prime</span>}
+                    {p.onlyNewUsers && <span style={{ padding: "2px 6px", borderRadius: 999, background: "#262626", color: "#5ac8fa" }}>New &le;7d</span>}
+                    {p.minTrades > 0 && <span style={{ padding: "2px 6px", borderRadius: 999, background: "#262626", color: "#ffd60a" }}>{"≥" + p.minTrades + " trades"}</span>}
+                    {p.expiresAt && <span style={{ padding: "2px 6px", borderRadius: 999, background: "#262626", color: "rgba(255,255,255,0.65)" }}>{"Exp " + formatNewsDate(p.expiresAt)}</span>}
+                  </div>
                   <div className="adn-item-foot">
                     <div className="adn-item-stat">
                       <span>Used</span>
@@ -782,6 +894,14 @@ function AdminPanel() {
                       <span>{p.maxUses ? "of " + p.maxUses : "/ ∞"}</span>
                     </div>
                     <div className="adn-item-actions">
+                      <button
+                        type="button"
+                        className="adn-btn adn-btn-reset"
+                        disabled={busyRow}
+                        onClick={function () { handleTogglePromo(p); }}
+                      >
+                        {busyRow ? "…" : (p.isActive ? "Disable" : "Enable")}
+                      </button>
                       <button
                         type="button"
                         className="adn-btn adn-btn-del"

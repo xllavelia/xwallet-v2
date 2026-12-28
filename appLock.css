@@ -1,0 +1,362 @@
+/* ── Bank-style App Lock Gate (Minimalist flat #0d0d0d / #1c1c1c, Unbounded, zero borders) ── */
+.al-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 100200;
+  background: #0d0d0d;
+  color: #f4f2ec;
+  font-family: "Unbounded", sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(calc(env(safe-area-inset-top, 0px) + 46px), 11vh) 24px max(calc(env(safe-area-inset-bottom, 0px) + 26px), 4.5vh);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.al-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.al-logo {
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
+  background: #1c1c1c;
+  color: #f0dfad;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.al-logo svg {
+  width: 24px;
+  height: 24px;
+}
+
+.al-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.al-sub {
+  margin: -4px 0 0;
+  font-size: 10.5px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.46);
+}
+
+.al-sub.is-err {
+  color: #ff5f57;
+}
+
+.al-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  height: 28px;
+  margin-top: 8px;
+}
+
+.al-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: #232325;
+  transition: background 0.14s ease;
+}
+
+.al-dot.filled {
+  background: #f0dfad;
+}
+
+.al-dot.error {
+  background: #ff5f57;
+}
+
+.al-dot.ok {
+  background: #30d158;
+}
+
+.al-pad {
+  width: min(100%, 288px);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: auto;
+  margin-bottom: 18px;
+}
+
+.al-key {
+  aspect-ratio: 1;
+  max-height: 76px;
+  width: 100%;
+  border-radius: 999px;
+  border: none;
+  outline: none;
+  background: #1c1c1c;
+  color: #ffffff;
+  font-family: "Unbounded", sans-serif;
+  font-size: 22px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.al-key:active {
+  background: #28282b;
+}
+
+.al-key.is-fn {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.al-key.is-fn:active {
+  background: #1c1c1c;
+}
+
+.al-key.is-confirm {
+  background: #f0dfad;
+  color: #141414;
+}
+
+.al-key.is-confirm:disabled {
+  background: #1c1c1c;
+  color: rgba(255, 255, 255, 0.22);
+  cursor: default;
+}
+
+.al-key svg {
+  width: 22px;
+  height: 22px;
+}
+
+.al-logout {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.44);
+  font-family: "Unbounded", sans-serif;
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+/* ── Native Settings Design for SecurityExtras (zero clipping, #1c1c1c flat) ── */
+.secx-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 22px;
+  font-family: "Unbounded", sans-serif;
+}
+
+.secx-label {
+  margin: 6px 4px -2px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.secx-card {
+  background: #1c1c1c;
+  border-radius: 22px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: none;
+  box-shadow: none;
+}
+
+.secx-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.secx-status-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.secx-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 600;
+  background: #28282b;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.secx-pill.on {
+  background: rgba(48, 209, 88, 0.16);
+  color: #30d158;
+}
+
+.secx-desc {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.46);
+}
+
+.secx-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.secx-field span {
+  font-size: 9.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.48);
+}
+
+.secx-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 44px;
+  border-radius: 14px;
+  border: none;
+  outline: none;
+  background: #121212;
+  color: #ffffff;
+  font-family: "Unbounded", sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.25em;
+  padding: 0 14px;
+}
+
+.secx-input::placeholder {
+  color: rgba(255, 255, 255, 0.24);
+  letter-spacing: 0.18em;
+}
+
+.secx-error {
+  font-size: 10px;
+  color: #ff5f57;
+}
+
+.secx-btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.secx-btn-row.single {
+  grid-template-columns: 1fr;
+}
+
+.secx-btn {
+  height: 42px;
+  width: 100%;
+  border-radius: 14px;
+  border: none;
+  font-family: "Unbounded", sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  transition: transform 0.12s ease;
+}
+
+.secx-btn:active {
+  transform: scale(0.97);
+}
+
+.secx-btn.primary {
+  background: #f0dfad;
+  color: #141414;
+}
+
+.secx-btn.secondary {
+  background: #28282b;
+  color: #f4f2ec;
+}
+
+.secx-btn.danger {
+  background: rgba(255, 95, 87, 0.14);
+  color: #ff6961;
+}
+
+.secx-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.secx-session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #141414;
+}
+
+.secx-session-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.secx-session-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.secx-session-cur {
+  font-size: 8px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(48, 209, 88, 0.18);
+  color: #30d158;
+}
+
+.secx-session-meta {
+  font-size: 9.5px;
+  color: rgba(255, 255, 255, 0.42);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.secx-session-end {
+  flex: 0 0 auto;
+  border: none;
+  border-radius: 10px;
+  background: #242426;
+  color: #ff6961;
+  font-family: "Unbounded", sans-serif;
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 7px 11px;
+  cursor: pointer;
+}

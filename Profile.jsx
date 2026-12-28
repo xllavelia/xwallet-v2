@@ -11,6 +11,7 @@ import { LoadingState } from "./LoadingState";
 import { clearHistoryVisibility } from "./HistoryShared";
 import PoweredBy from "./PoweredBy";
 import XIdOverlay from "./XIdOverlay";
+import SecurityExtras from "./SecurityExtras";
 
 const FRIEND_LABELS = { none: "Add friend", incoming: "Accept request", outgoing: "Request sent", friend: "Friends" };
 const VIEW_TITLES = { edit: "Edit profile", security: "Password & security", settings: "Settings" };
@@ -700,6 +701,7 @@ export default function Profile() {
               {busy ? "Updating…" : "Update password"}
             </button>
           </form>
+          <SecurityExtras onMessage={setMessage} />
         </div>
       ) : null}
 

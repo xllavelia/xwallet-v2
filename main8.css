@@ -890,11 +890,10 @@ button.pf-hero-nft:not(.pf-hero-nft--add):active {
 }
 
 :is(.nft-seg button.is-on, .nft-filter.is-on, .mkt-tabs button.active, .mkt-filters button.active, .mrg-mode.is-on) { animation: xw-selection 460ms var(--xw-ease-spring); }
-:is(.wlc-next-btn, .wlc-submit-btn, .wlc-mode-btn, .wlc-dot, .hxr-search, .hxr-gift, .hmp-tile, .svc-tile):focus-visible { outline: 2px solid var(--xlavelia); outline-offset: 4px; }
+:is(.wlc-next-btn, .wlc-submit-btn, .wlc-mode-btn, .wlc-dot, .hxr-search, .hxr-gift, .hmp-tile, .svc-tile):focus-visible {outline-offset: 4px; }
 
 @media (hover: hover) and (pointer: fine) {
   :is(.hmp-tile, .svc-tile, .pf-menu-row, .cm-row-main, .hub-asset-row):hover:not(:disabled) { background-color: #242423; }
-  :is(.wlc-next-btn, .wlc-submit-btn):hover:not(:disabled) { box-shadow: 0 4px 20px color-mix(in srgb, var(--xlavelia) 12%, transparent); }
   .hmp-tile:hover .hmp-tile-cta { translate: 3px 0; }
   .hxr-action:hover .hxr-action-circle { transform: translateY(-2px); }
 }

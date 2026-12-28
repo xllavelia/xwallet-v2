@@ -20,7 +20,7 @@ import { Icon } from "./icons";
 import { haptic } from "./haptic";
 
 // git add .
-// git commit -m "fix tg-code"
+// git commit -m "promo 2.0 and pin-code-device safe"
 // git push -u origin main 
 
 // git commit -m "fix"

@@ -9,6 +9,8 @@ import {
 
 import { AuthStatusProvider } from "./AuthStatusContext";
 import NotificationCenter from "./NotificationCenter";
+import PinPromptModal from "./PinPromptModal";
+import AppLockGate from "./AppLockGate";
 
 import "./Main.css";
 import "./Transfersystem.css";
@@ -200,6 +202,8 @@ const App = () => {
         <BanGate />
         <MaintenanceOverlay />
         <NotificationCenter />
+        <PinPromptModal />
+        <AppLockGate />
         <NavigationBar />
         <AppRoutes />
         <BottomNav />
