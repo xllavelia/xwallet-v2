@@ -453,6 +453,12 @@ function AdminPanel() {
         body: JSON.stringify({ playerId: selectedPlayerId, verified: next })
       });
       pushToast(next ? "xID verified" : "xID revoked");
+      setDetail(function (prev) { return prev ? Object.assign({}, prev, { xidVerified: next }) : prev; });
+      setUsers(function (prev) {
+        return prev.map(function (u) {
+          return u.playerId === selectedPlayerId ? Object.assign({}, u, { xidVerified: next }) : u;
+        });
+      });
       refreshAll();
       loadEconomy();
     } catch (err) { pushToast(err.message); } finally { setIsBusy(false); }
