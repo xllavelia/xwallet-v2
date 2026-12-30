@@ -121,8 +121,8 @@
   width: 38px;
   height: 38px;
   border-radius: 13px;
-  background: #1c1c19;
-  box-shadow: inset 0 0 0 1px rgba(240, 223, 173, 0.22);
+  background: #1c1c1c;
+  box-shadow: inset 0 0 0 1px rgba(244, 242, 236, 0.08);
   color: var(--xlavelia, #f0dfad);
   font-size: 13px;
   font-weight: 700;
@@ -565,18 +565,19 @@
   color: rgba(240, 223, 173, 0.65);
 }
 
-/* Зона реальных паспортных печатей и биометрического отпечатка */
+/* Зона реальных паспортных печатей */
 .xid-seals-panel {
   position: relative;
+  min-height: 116px;
   padding: 12px 13px;
   border-radius: 22px;
   background:
-    radial-gradient(circle at 82% 50%, rgba(240, 223, 173, 0.07), transparent 58%),
+    radial-gradient(circle at 50% 50%, rgba(240, 223, 173, 0.07), transparent 58%),
     #161614;
   box-shadow: inset 0 0 0 1px rgba(240, 223, 173, 0.14);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 10px;
   overflow: hidden;
 }
@@ -587,6 +588,7 @@
   min-width: 0;
   display: flex;
   align-items: center;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
 }
@@ -624,74 +626,6 @@
 .xid-visa-stamp.is-soft {
   color: #d7d2c3;
   transform: rotate(-4deg);
-}
-
-/* Отпечаток пальца (чернильно-золотой) */
-.xid-print-btn {
-  position: relative;
-  width: 84px;
-  height: 92px;
-  flex-shrink: 0;
-  border: 0;
-  border-radius: 18px;
-  background: #10100e;
-  box-shadow: inset 0 0 0 1px rgba(240, 223, 173, 0.2);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 5px;
-  color: var(--xlavelia, #f0dfad);
-  cursor: pointer;
-  overflow: hidden;
-  transition: box-shadow 0.22s ease, transform 0.15s ease;
-}
-
-.xid-print-btn:hover {
-  box-shadow: inset 0 0 0 1px rgba(240, 223, 173, 0.45), 0 0 20px rgba(240, 223, 173, 0.12);
-}
-
-.xid-print-btn:active {
-  transform: scale(0.95);
-}
-
-.xid-print-svg {
-  width: 58px;
-  height: 64px;
-  display: block;
-}
-
-.xid-print-label {
-  font-size: 6.5px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(240, 223, 173, 0.72);
-}
-
-.xid-scan-beam {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  height: 2px;
-  border-radius: 99px;
-  background: var(--xlavelia, #f0dfad);
-  box-shadow: 0 0 12px var(--xlavelia, #f0dfad);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.xid-print-btn.is-scanning .xid-scan-beam {
-  opacity: 1;
-  animation: xidBeamSweep 0.85s ease-in-out;
-}
-
-@keyframes xidBeamSweep {
-  0% { top: 10px; opacity: 0; }
-  20% { opacity: 1; }
-  80% { opacity: 1; }
-  100% { top: 70px; opacity: 0; }
 }
 
 /* Нижняя подпись паспорта */

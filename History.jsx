@@ -123,7 +123,7 @@ function gameSummaries(data) {
 function EventRow({ event, onSelect }) {
   const tone = isCash(event) ? toneOf(event.amount) : "neutral";
   return <button type="button" className="hlist-row" onClick={() => onSelect(event)}>
-    <span className={"hlist-icon " + tone}>{event.source === "sync" ? <Icon name="sync" size={16}/> : event.source === "markets" && event.symbol ? <AssetLogo code={event.symbol} label={event.title}/> : <Glyph type={event.kind === "buy" || event.kind === "send" || event.amount < 0 ? "down" : isCash(event) ? "up" : "gift"}/>}</span>
+    <span className={"hlist-icon " + tone}>{event.source === "checks" ? <Icon name="ticket" size={16}/> : event.source === "sync" ? <Icon name="sync" size={16}/> : event.source === "markets" && event.symbol ? <AssetLogo code={event.symbol} label={event.title}/> : <Glyph type={event.kind === "buy" || event.kind === "send" || event.amount < 0 ? "down" : isCash(event) ? "up" : "gift"}/>}</span>
     <span className="hlist-info"><span className="hlist-name">{event.title}{event.live ? <i className="hm-live-label">Live</i> : null}</span><span className="hlist-sub">{event.live ? "Unrealized P&L" : event.kind === "summary" ? event.subtitle : sourceLabel(event.source) + (event.badge ? " · " + event.badge : "") + (event.internal ? " · Internal transfer" : "")}</span></span>
     <span className="hlist-right"><span className={"hlist-amount " + tone}>{event.display || amountText(event)}</span></span>
   </button>;

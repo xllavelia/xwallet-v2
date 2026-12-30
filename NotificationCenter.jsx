@@ -6,6 +6,8 @@ import { AssetLogo } from "./AssetLogos";
 import { OdometerValue } from "./OdometerValue";
 import { haptic } from "./haptic";
 import { authFetch, pollWhenVisible } from "./apiClient";
+import { startCheckNotifications } from "./checkNotifications";
+import { useXIdStatus } from "./useXIdStatus";
 import {
   COLOR_SWATCHES,
   MODULE_META,
@@ -21,17 +23,21 @@ import {
   setModuleColor,
   shiftActiveToast,
   subscribe,
+  togglePinNotification,
   updateSettings
 } from "./notificationStore";
 import "./odometer.css";
 import "./notifications.css";
 
-const COLOR_MODULES = ["transfers", "trade", "nft", "promo", "crypto", "savings", "p2p", "profile"];
+const COLOR_MODULES = ["transfers", "checks", "trade", "nft", "promo", "crypto", "savings", "p2p", "profile"];
 const PRICE_HOSTS = ["https://data-api.binance.vision", "https://api.binance.com"];
 
 const ICON_MAP = {
   transfers: "send",
   send: "send",
+  checks: "ticket",
+  check: "ticket",
+  ticket: "ticket",
   trade: "trade",
   chart: "chart",
   markets: "chart",
@@ -123,12 +129,23 @@ function SwitchRow({ title, desc, checked, onToggle }) {
 export default function NotificationCenter() {
   const navigate = useNavigate();
   const [snap, setSnap] = useState(getSnapshot);
+  const { xidVerified } = useXIdStatus();
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [focusId, setFocusId] = useState(null);
   const timerRef = useRef(null);
+  const [revealId, setRevealId] = useState(null);
+  const [dismissedLiveId, setDismissedLiveId] = useState(null);
+  const pressTimerRef = useRef(null);
+  const pressStartRef = useRef(null);
+  const longPressRef = useRef(false);
 
   useEffect(() => subscribe(setSnap), []);
+
+  useEffect(() => {
+    if (xidVerified !== true) return;
+    return startCheckNotifications();
+  }, [xidVerified]);
 
   useEffect(() => {
     window.openNotificationsOverlay = () => {
@@ -201,7 +218,73 @@ export default function NotificationCenter() {
     return () => clearTimeout(timerRef.current);
   }, [activeToast?.id, durationMs]);
 
-  const showLive = Boolean(settings.livePerpsEnabled && livePerp);
+  useEffect(() => {
+    if (overlayOpen) return;
+    setRevealId(null);
+    window.clearTimeout(pressTimerRef.current);
+    pressTimerRef.current = null;
+    pressStartRef.current = null;
+    longPressRef.current = false;
+  }, [overlayOpen]);
+
+  useEffect(() => () => {
+    window.clearTimeout(pressTimerRef.current);
+  }, []);
+
+  const cancelPress = () => {
+    window.clearTimeout(pressTimerRef.current);
+    pressTimerRef.current = null;
+    pressStartRef.current = null;
+  };
+
+  const beginPress = (id, event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    cancelPress();
+    longPressRef.current = false;
+    pressStartRef.current = { x: event.clientX, y: event.clientY };
+    pressTimerRef.current = window.setTimeout(() => {
+      pressTimerRef.current = null;
+      longPressRef.current = true;
+      haptic("medium");
+      setRevealId(prev => (prev === id ? null : id));
+    }, 500);
+  };
+
+  const movePress = event => {
+    const start = pressStartRef.current;
+    if (!start) return;
+    if (Math.abs(event.clientX - start.x) > 10 || Math.abs(event.clientY - start.y) > 10) cancelPress();
+  };
+
+  const endPress = () => {
+    if (pressTimerRef.current) {
+      window.clearTimeout(pressTimerRef.current);
+      pressTimerRef.current = null;
+    }
+    pressStartRef.current = null;
+    if (longPressRef.current) {
+      window.setTimeout(() => { longPressRef.current = false; }, 80);
+    }
+  };
+
+  const pressHandlers = id => ({
+    onPointerDown: event => beginPress(id, event),
+    onPointerMove: movePress,
+    onPointerUp: endPress,
+    onPointerCancel: endPress,
+    onPointerLeave: endPress,
+    onContextMenu: event => {
+      event.preventDefault();
+      cancelPress();
+      longPressRef.current = false;
+      haptic("medium");
+      setRevealId(prev => (prev === id ? null : id));
+    }
+  });
+
+  const visibleLivePerp = livePerp && dismissedLiveId !== livePerp.id ? livePerp : null;
+  const showLive = Boolean(settings.livePerpsEnabled && visibleLivePerp);
+  const liveRevealed = revealId === "__live__";
   const pillMode = activeToast && (!showLive || settings.liveMode === "interrupt")
     ? "toast"
     : showLive
@@ -233,6 +316,24 @@ export default function NotificationCenter() {
     if (item.route) {
       navigate(item.route, item.routeState ? { state: item.routeState } : undefined);
     }
+  }
+
+  function handleCardClick(item) {
+    if (longPressRef.current) {
+      longPressRef.current = false;
+      return;
+    }
+    handleNavigate(item);
+  }
+
+  function handleLiveClick() {
+    if (longPressRef.current) {
+      longPressRef.current = false;
+      return;
+    }
+    haptic("light");
+    setOverlayOpen(false);
+    navigate("/trade");
   }
 
   function sendTestNotification() {
@@ -281,9 +382,9 @@ export default function NotificationCenter() {
                 </span>
               ) : null}
             </motion.button>
-          ) : pillMode === "live" && livePerp ? (
+          ) : pillMode === "live" && visibleLivePerp ? (
             <motion.button
-              key={"live-" + livePerp.id}
+              key={"live-" + visibleLivePerp.id}
               type="button"
               className="xnt-pill"
               style={{ "--xnt-accent": pillAccent }}
@@ -297,19 +398,19 @@ export default function NotificationCenter() {
               <span className="xnt-pill-icon xnt-live-icon">
                 <NotifGlyph name="trade" />
                 <span className="xnt-live-coin xnt-live-coin--sm">
-                  <AssetLogo code={livePerp.symbol} label={livePerp.symbol} />
+                  <AssetLogo code={visibleLivePerp.symbol} label={visibleLivePerp.symbol} />
                 </span>
               </span>
               <span className="xnt-pill-body">
                 <span className="xnt-pill-title">
-                  {livePerp.symbol} · {livePerp.leverage}x
+                  {visibleLivePerp.symbol} · {visibleLivePerp.leverage}x
                 </span>
                 <span className="xnt-pill-sub">
-                  {livePerp.count > 1 ? livePerp.count + " live" : livePerp.type}
+                  {visibleLivePerp.count > 1 ? visibleLivePerp.count + " live" : visibleLivePerp.type}
                 </span>
               </span>
-              <span className={"xnt-pill-amount " + (livePerp.pnl >= 0 ? "pos" : "neg")}>
-                <OdometerValue value={fmtSigned(livePerp.pnl)} />
+              <span className={"xnt-pill-amount " + (visibleLivePerp.pnl >= 0 ? "pos" : "neg")}>
+                <OdometerValue value={fmtSigned(visibleLivePerp.pnl)} />
               </span>
             </motion.button>
           ) : null}
@@ -353,6 +454,22 @@ export default function NotificationCenter() {
                       onClick={() => { haptic("light"); markAllRead(); }}
                     >
                       <Icon name="check" />
+                    </button>
+                  ) : null}
+                  {!settingsOpen && items.length > 0 ? (
+                    <button
+                      type="button"
+                      className="xnt-icon-btn"
+                      title="Delete all"
+                      aria-label="Delete all"
+                      onClick={() => {
+                        haptic("light");
+                        clearNotifications();
+                        setRevealId(null);
+                        setDismissedLiveId(null);
+                      }}
+                    >
+                      <Icon name="trash" />
                     </button>
                   ) : null}
                   <button
@@ -497,50 +614,71 @@ export default function NotificationCenter() {
                   </>
                 ) : (
                   <>
-                    {livePerp ? (
-                      <div className="xnt-live-card" style={{ "--xnt-accent": getModuleColor("trade", settings) }}>
+                    {visibleLivePerp ? (
+                      <div
+                        className={"xnt-live-card xnt-tappable" + (liveRevealed ? " is-revealed" : "")}
+                        style={{ "--xnt-accent": getModuleColor("trade", settings) }}
+                        role="button"
+                        tabIndex={0}
+                        onClick={handleLiveClick}
+                        onKeyDown={event => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            handleLiveClick();
+                          }
+                        }}
+                        {...pressHandlers("__live__")}
+                      >
                         <div className="xnt-card-row">
                           <span className="xnt-card-icon xnt-live-icon">
                             <NotifGlyph name="trade" />
                             <span className="xnt-live-coin">
-                              <AssetLogo code={livePerp.symbol} label={livePerp.symbol} />
+                              <AssetLogo code={visibleLivePerp.symbol} label={visibleLivePerp.symbol} />
                             </span>
                           </span>
                           <div className="xnt-card-info">
                             <div className="xnt-card-top">
-                              <span className="xnt-card-title">{livePerp.symbol} · {livePerp.leverage}x</span>
+                              <span className="xnt-card-title">{visibleLivePerp.symbol} · {visibleLivePerp.leverage}x</span>
                               <span className="xnt-new-tag">LIVE</span>
                             </div>
-                            <span className="xnt-card-sub">Margin ${livePerp.margin.toFixed(2)}</span>
+                            <span className="xnt-card-sub">Margin ${visibleLivePerp.margin.toFixed(2)}</span>
                           </div>
                           <div className="xnt-card-right">
-                            <span className={"xnt-card-amount " + (livePerp.pnl >= 0 ? "pos" : "neg")}>
-                              <OdometerValue value={fmtSigned(livePerp.pnl)} />
+                            <span className={"xnt-card-amount " + (visibleLivePerp.pnl >= 0 ? "pos" : "neg")}>
+                              <OdometerValue value={fmtSigned(visibleLivePerp.pnl)} />
                             </span>
                           </div>
                         </div>
-                        <div className="xnt-card-actions">
-                          <button
-                            type="button"
-                            className="xnt-act-btn"
-                            onClick={() => {
-                              haptic("light");
-                              updateSettings({ livePerpsEnabled: !settings.livePerpsEnabled });
-                            }}
-                          >
-                            {settings.livePerpsEnabled ? "Remove from top" : "Pin to top"}
-                          </button>
-                          <button
-                            type="button"
-                            className="xnt-act-btn ghost"
-                            onClick={() => {
-                              setOverlayOpen(false);
-                              navigate("/trade");
-                            }}
-                          >
-                            <Icon name="arrow" />
-                          </button>
-                        </div>
+                        {liveRevealed ? (
+                          <div className="xnt-reveal-actions">
+                            <button
+                              type="button"
+                              className="xnt-reveal-btn danger"
+                              onPointerDown={event => event.stopPropagation()}
+                              onClick={event => {
+                                event.stopPropagation();
+                                haptic("light");
+                                setDismissedLiveId(visibleLivePerp.id);
+                                setRevealId(null);
+                              }}
+                            >
+                              Close
+                            </button>
+                            <button
+                              type="button"
+                              className="xnt-reveal-btn"
+                              onPointerDown={event => event.stopPropagation()}
+                              onClick={event => {
+                                event.stopPropagation();
+                                haptic("light");
+                                updateSettings({ livePerpsEnabled: !settings.livePerpsEnabled });
+                                setRevealId(null);
+                              }}
+                            >
+                              {settings.livePerpsEnabled ? "Unpin from top" : "Pin to top"}
+                            </button>
+                          </div>
+                        ) : null}
                       </div>
                     ) : null}
 
@@ -550,11 +688,22 @@ export default function NotificationCenter() {
                       items.map(item => {
                         const accent = getModuleColor(item.module, settings);
                         const isNew = item.id === focusId || !item.read;
+                        const revealed = revealId === item.id;
                         return (
                           <div
                             key={item.id}
-                            className={"xnt-card" + (item.id === focusId ? " is-focus" : "")}
+                            className={"xnt-card xnt-tappable" + (item.id === focusId ? " is-focus" : "") + (revealed ? " is-revealed" : "") + (item.pinned ? " is-pinned" : "")}
                             style={{ "--xnt-accent": accent }}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => handleCardClick(item)}
+                            onKeyDown={event => {
+                              if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                handleCardClick(item);
+                              }
+                            }}
+                            {...pressHandlers(item.id)}
                           >
                             <div className="xnt-card-row">
                               <span className="xnt-card-icon">
@@ -576,23 +725,37 @@ export default function NotificationCenter() {
                                 <span className="xnt-card-time">{relTime(item.createdAt)}</span>
                               </div>
                             </div>
-                            <div className="xnt-card-actions">
-                              <button
-                                type="button"
-                                className="xnt-act-btn"
-                                onClick={() => handleNavigate(item)}
-                              >
-                                {item.actionLabel || "Open"}
-                              </button>
-                              <button
-                                type="button"
-                                className="xnt-act-btn ghost"
-                                aria-label="Dismiss"
-                                onClick={() => { haptic("light"); removeNotification(item.id); }}
-                              >
-                                <Icon name="close" />
-                              </button>
-                            </div>
+                            {revealed ? (
+                              <div className="xnt-reveal-actions">
+                                <button
+                                  type="button"
+                                  className="xnt-reveal-btn danger"
+                                  onPointerDown={event => event.stopPropagation()}
+                                  onClick={event => {
+                                    event.stopPropagation();
+                                    haptic("light");
+                                    removeNotification(item.id);
+                                    setRevealId(null);
+                                  }}
+                                >
+                                  Close
+                                </button>
+                                {item.module === "trade" ? (
+                                  <button
+                                    type="button"
+                                    className="xnt-reveal-btn"
+                                    onPointerDown={event => event.stopPropagation()}
+                                    onClick={event => {
+                                      event.stopPropagation();
+                                      haptic("light");
+                                      togglePinNotification(item.id);
+                                    }}
+                                  >
+                                    {item.pinned ? "Unpin" : "Pin to top"}
+                                  </button>
+                                ) : null}
+                              </div>
+                            ) : null}
                           </div>
                         );
                       })

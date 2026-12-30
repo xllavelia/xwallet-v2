@@ -4,11 +4,19 @@ const MAX_ITEMS = 30;
 
 export const MODULE_META = {
   transfers: {
-    label: "Transfers",
+    label: "Send",
     icon: "send",
     defaultColor: "#f0dfad", // xlavelia
     defaultRoute: "/history",
     actionLabel: "Open receipt",
+    importance: "important"
+  },
+  checks: {
+    label: "Checks",
+    icon: "ticket",
+    defaultColor: "#f0dfad",
+    defaultRoute: "/profile?checks=1",
+    actionLabel: "Open checks",
     importance: "important"
   },
   trade: {
@@ -155,8 +163,22 @@ function saveJson(key, val) {
   } catch {}
 }
 
+function sortNotifications(list) {
+  return [...list].sort((a, b) => {
+    const ap = a.pinned ? 1 : 0;
+    const bp = b.pinned ? 1 : 0;
+    if (ap !== bp) return bp - ap;
+    if (ap) {
+      const pinnedDelta = (Number(b.pinnedAt) || 0) - (Number(a.pinnedAt) || 0);
+      if (pinnedDelta) return pinnedDelta;
+    }
+    return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+  });
+}
+
 let items = loadJson(STORE_KEY, []);
 if (!Array.isArray(items)) items = [];
+else items = sortNotifications(items);
 
 let settings = { ...DEFAULT_SETTINGS, ...loadJson(SETTINGS_KEY, {}) };
 if (!settings.customColors || typeof settings.customColors !== "object") {
@@ -241,6 +263,18 @@ export function markRead(id) {
   }
 }
 
+export function togglePinNotification(id) {
+  const target = items.find(i => i.id === id);
+  if (!target || target.module !== "trade") return null;
+  const pinned = !target.pinned;
+  items = sortNotifications(items.map(i => (
+    i.id === id ? { ...i, pinned, pinnedAt: pinned ? Date.now() : null } : i
+  )));
+  saveJson(STORE_KEY, items);
+  notify();
+  return pinned;
+}
+
 export function removeNotification(id) {
   items = items.filter(i => i.id !== id);
   saveJson(STORE_KEY, items);
@@ -284,10 +318,12 @@ export function pushNotification(input) {
     routeState: input.routeState || null,
     actionLabel: input.actionLabel || meta.actionLabel,
     createdAt: Date.now(),
-    read: false
+    read: false,
+    pinned: false,
+    pinnedAt: null
   };
 
-  items = [item, ...items].slice(0, MAX_ITEMS);
+  items = sortNotifications([item, ...items]).slice(0, MAX_ITEMS);
   saveJson(STORE_KEY, items);
 
   // Check filters
@@ -424,6 +460,57 @@ export function emitAutoNotification(path, method, rawBody, data) {
       route: "/sendcheck",
       routeState: data && (data.id || data.referenceCode) ? { transfer: data } : null,
       actionLabel: "Open receipt"
+    });
+    return;
+  }
+
+  // Drop Checks
+  if (clean === "/checks/create") {
+    const amt = Number(data?.totalAmount ?? body.totalAmount ?? 0);
+    const code = data?.code || data?.check?.code || "";
+    pushNotification({
+      module: "checks",
+      importance: "important",
+      title: "Check created",
+      subtitle: code ? "Code " + code + " · Share the QR to claim" : "Share the QR to claim",
+      amountText: amt > 0 ? formatMoney(-amt) : null,
+      amountTone: "neg",
+      icon: "ticket",
+      route: "/profile?checks=1",
+      actionLabel: "Open checks"
+    });
+    return;
+  }
+  if (clean === "/checks/claim") {
+    const amt = Number(data?.amount ?? 0);
+    const code = body.code || data?.check?.code || "";
+    const completed = data?.check?.status === "completed";
+    pushNotification({
+      module: "checks",
+      importance: "important",
+      title: "Check claimed",
+      subtitle: code ? "Code " + code + (completed ? " · Completed" : "") : "Added to balance",
+      amountText: amt > 0 ? formatMoney(amt) : null,
+      amountTone: "pos",
+      icon: "ticket",
+      route: "/history",
+      actionLabel: "View history"
+    });
+    return;
+  }
+  if (clean === "/checks/cancel") {
+    const refunded = Number(data?.refunded ?? 0);
+    const code = body.code || "";
+    pushNotification({
+      module: "checks",
+      importance: "important",
+      title: "Check cancelled",
+      subtitle: code ? "Code " + code + " · Remaining balance refunded" : "Remaining balance refunded",
+      amountText: refunded > 0 ? formatMoney(refunded) : null,
+      amountTone: refunded > 0 ? "pos" : "neutral",
+      icon: "ticket",
+      route: "/profile?checks=1",
+      actionLabel: "Open checks"
     });
     return;
   }

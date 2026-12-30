@@ -36,6 +36,7 @@ const isCash = event => event.asset === "USD" || event.asset === "USDT";
 const CATEGORY_META = {
   trades: { label: "Trades", icon: "candles", color: "#f0dfad" },
   transfers: { label: "Transfers", icon: "send", color: "#9db8e8" },
+  checks: { label: "Checks", icon: "ticket", color: "#f0dfad" },
   crypto: { label: "Crypto", icon: "swap", color: "#b9a7e8" },
   savings: { label: "Savings", icon: "wallet", color: "#8fd6c0" },
   markets: { label: "Markets", icon: "chart", color: "#e8c27a" },

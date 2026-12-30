@@ -9,7 +9,7 @@ const ENDPOINTS = {
   pixel: "/pixel/state", mining: "/mining/state"
 };
 const SOURCES = {
-  all: "All", trades: "Trades", transfers: "Transfers", crypto: "Crypto", nft: "NFT",
+  all: "All", trades: "Trades", transfers: "Transfers", checks: "Checks", crypto: "Crypto", nft: "NFT",
   markets: "Markets", tickets: "Tickets", games: "Games", blackjack: "Black Jack", poker: "Poker", daily: "Daily",
   battlepass: "Battle Pass", cases: "Cases", quests: "Quests",
   savings: "Savings", cashback: "Cashback", promo: "Vouchers", promocode: "Promo", mining: "Mining", sync: "Sync"
@@ -134,6 +134,7 @@ function buildActivity(data) {
   const events = [...((data.activity && data.activity.events) || [])].map(event => {
     if (event.source === "nft" || event.asset === "NFT") return { ...event, nav: null };
     if (event.source === "sync") return { ...event, nav: event.nav || { path: "/sync" } };
+    if (event.source === "checks") return { ...event, nav: event.nav || { path: "/profile?checks=1" } };
     return event;
   });
   (data.closed || []).forEach(item => {

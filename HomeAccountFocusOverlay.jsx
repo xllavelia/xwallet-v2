@@ -133,7 +133,12 @@ function HomeAccountFocusOverlay({ focus, accounts, owner, opened, canOpen, main
     if (reducedMotion) return;
     try {
       const webApp = window.Telegram?.WebApp;
-      if (webApp?.HapticFeedback?.impactOccurred) {
+      const supported = webApp && (
+        typeof webApp.isVersionAtLeast === "function"
+          ? webApp.isVersionAtLeast("6.1")
+          : parseFloat(webApp.version || "0") >= 6.1
+      );
+      if (supported && webApp.HapticFeedback?.impactOccurred) {
         webApp.HapticFeedback.impactOccurred(kind);
         return;
       }

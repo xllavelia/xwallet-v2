@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { authFetch } from "./apiClient";
@@ -13,16 +13,6 @@ import { Icon } from "./icons";
 import { haptic } from "./haptic";
 import XIdVerify from "./XIdVerify";
 import "./xid.css";
-
-function hashSeed(input) {
-  let h = 2166136261;
-  const s = String(input || "000000");
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
 
 function formatIssued(value) {
   const d = new Date(value);
@@ -152,63 +142,6 @@ function VisaStamp({ kicker, title, sub, soft = false, onTap }) {
   );
 }
 
-// Уникальный биометрический отпечаток пальца для каждого playerId
-function FingerprintPrint({ seedKey, scanning, verified, onScan }) {
-  const seed = useMemo(() => hashSeed(seedKey), [seedKey]);
-  const ridges = useMemo(() => {
-    const items = [];
-    for (let i = 0; i < 11; i++) {
-      const rx = 4.5 + i * 2.25;
-      const ry = 6.5 + i * 2.75;
-      const rot = (((seed >> (i % 7)) & 7) - 3.5) * 0.9;
-      const a = 10 + ((seed >> (i % 10)) & 14);
-      const b = 3 + ((seed >> ((i + 4) % 9)) & 4);
-      const offset = (seed * (i + 3)) % 34;
-      items.push({
-        rx,
-        ry,
-        rot,
-        dash: `${a} ${b} ${a + 6} ${b + 1}`,
-        offset,
-        opacity: 0.36 + ((i % 3) * 0.16),
-      });
-    }
-    return items;
-  }, [seed]);
-
-  return (
-    <button
-      type="button"
-      className={"xid-print-btn" + (scanning ? " is-scanning" : "")}
-      onClick={onScan}
-      aria-label="Verify biometric print"
-      title="Tap to verify print"
-    >
-      <svg className="xid-print-svg" viewBox="0 0 64 72" fill="none" aria-hidden="true">
-        {ridges.map((r, idx) => (
-          <ellipse
-            key={idx}
-            cx="32"
-            cy="36"
-            rx={r.rx}
-            ry={r.ry}
-            stroke="currentColor"
-            strokeWidth="1.2"
-            strokeLinecap="round"
-            strokeDasharray={r.dash}
-            strokeDashoffset={r.offset}
-            opacity={r.opacity}
-            transform={`rotate(${r.rot} 32 36)`}
-          />
-        ))}
-        <path d="M32 28c-1.8 4.2-1.8 10.5 0 15.5" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" opacity="0.88" />
-      </svg>
-      <span className="xid-scan-beam" aria-hidden="true" />
-      <span className="xid-print-label">{scanning ? "Scanning" : verified ? "Print OK" : "Verify"}</span>
-    </button>
-  );
-}
-
 // Подгружаем расширенные владения только для собственного паспорта
 function OwnHoldingsLoader({ onData }) {
   const { accounts } = useHomeAccounts(false);
@@ -216,18 +149,20 @@ function OwnHoldingsLoader({ onData }) {
   const bp = useBattlePass();
   const nft = useNftState();
 
+  const activeAccounts = (accounts || []).filter((a) => !a.isPlaceholder);
+  const totalUsd = activeAccounts.reduce((sum, a) => sum + (Number(accountUsd(a)) || 0), 0);
+  const primeTier = prime?.active ? (prime.tier || "Prime") : null;
+  const bpLevel = bp?.data?.level ?? null;
+  const bpPass = Boolean(bp?.data?.hasPass);
+  const nftCount = nft?.state?.items?.length ?? null;
+  // accounts — новый массив на каждом рендере, поэтому зависимость только от стабильной подписи данных.
+  const accountsKey = activeAccounts.map((a) => [a.key, a.label, a.balance, a.value, a.badge].join(":")).join("|");
+  const signature = [accountsKey, totalUsd, primeTier, bpLevel, bpPass, nftCount].join("~");
+
   useEffect(() => {
-    const activeAccounts = (accounts || []).filter((a) => !a.isPlaceholder);
-    const totalUsd = activeAccounts.reduce((sum, a) => sum + (Number(accountUsd(a)) || 0), 0);
-    onData({
-      accounts: activeAccounts,
-      totalUsd,
-      primeTier: prime?.active ? (prime.tier || "Prime") : null,
-      bpLevel: bp?.data?.level ?? null,
-      bpPass: Boolean(bp?.data?.hasPass),
-      nftCount: nft?.state?.items?.length ?? null,
-    });
-  }, [accounts, prime, bp?.data, nft?.state, onData]);
+    onData({ accounts: activeAccounts, totalUsd, primeTier, bpLevel, bpPass, nftCount });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onData, signature]);
 
   return null;
 }
@@ -239,8 +174,6 @@ export default function XIdOverlay({ open, onClose, profile: initialProfile, pla
   const [fetchedProfile, setFetchedProfile] = useState(null);
   const [qrUrl, setQrUrl] = useState("");
   const [toast, setToast] = useState("");
-  const [scanning, setScanning] = useState(false);
-  const [verified, setVerified] = useState(true);
   const [xidStatus, setXidStatus] = useState(null);
   const [ownExtra, setOwnExtra] = useState(null);
 
@@ -309,6 +242,9 @@ export default function XIdOverlay({ open, onClose, profile: initialProfile, pla
     };
   }, [open, profile?.playerId]);
 
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!open) return;
     const root = document.getElementById("root");
@@ -320,7 +256,7 @@ export default function XIdOverlay({ open, onClose, profile: initialProfile, pla
     const onKey = (e) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose?.();
+        onCloseRef.current?.();
       }
     };
     document.addEventListener("keydown", onKey);
@@ -330,7 +266,7 @@ export default function XIdOverlay({ open, onClose, profile: initialProfile, pla
       document.removeEventListener("keydown", onKey);
       if (prevFocus?.isConnected) prevFocus.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   useEffect(() => {
     if (!toast) return;
@@ -347,17 +283,6 @@ export default function XIdOverlay({ open, onClose, profile: initialProfile, pla
     } catch {
       setToast(`ID @${profile.playerId}`);
     }
-  };
-
-  const scanPrint = () => {
-    haptic("medium");
-    setScanning(true);
-    setVerified(false);
-    window.setTimeout(() => {
-      setScanning(false);
-      setVerified(true);
-      setToast("Biometric seal verified");
-    }, 850);
   };
 
   const pid = profile?.playerId || "000000";
@@ -669,7 +594,7 @@ export default function XIdOverlay({ open, onClose, profile: initialProfile, pla
                 </div>
               ) : null}
 
-              {/* Цифровые печати и биометрический отпечаток */}
+              {/* Цифровые печати паспорта */}
               <div className="xid-seals-panel">
                 <div className="xid-stamps-area">
                   <RoundPassportSeal
@@ -697,13 +622,6 @@ export default function XIdOverlay({ open, onClose, profile: initialProfile, pla
                     }}
                   />
                 </div>
-
-                <FingerprintPrint
-                  seedKey={`${pid}:${username}`}
-                  scanning={scanning}
-                  verified={verified}
-                  onScan={scanPrint}
-                />
               </div>
 
               <div className="xid-footer-line">

@@ -239,7 +239,7 @@
 .xnt-card {
   border-radius: 20px;
   padding: 12px;
-  background: #1c1c1c;
+  background: transparent;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -247,7 +247,23 @@
   box-shadow: none;
 }
 
-.xnt-card.is-focus {
+.xnt-tappable {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: pan-y;
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.xnt-tappable:active {
+  background: #202020;
+}
+
+.xnt-card.is-focus,
+.xnt-card.is-revealed,
+.xnt-live-card.is-revealed {
   background: #232323;
 }
 
@@ -384,13 +400,13 @@
   color: rgba(255, 255, 255, 0.34);
 }
 
-.xnt-card-actions {
+.xnt-reveal-actions {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.xnt-act-btn {
+.xnt-reveal-btn {
   flex: 1;
   height: 32px;
   border-radius: 12px;
@@ -402,26 +418,16 @@
   font-weight: 600;
   cursor: pointer;
   transition: transform 0.14s ease, background 0.14s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.xnt-act-btn:active {
+.xnt-reveal-btn:active {
   transform: scale(0.96);
   background: #303030;
 }
 
-.xnt-act-btn.ghost {
-  flex: 0 0 34px;
-  padding: 0;
-  background: #262626;
-  color: rgba(255, 255, 255, 0.52);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.xnt-act-btn.ghost svg {
-  width: 13px;
-  height: 13px;
+.xnt-reveal-btn.danger {
+  color: rgba(255, 255, 255, 0.72);
 }
 
 /* ── Settings panel ── */

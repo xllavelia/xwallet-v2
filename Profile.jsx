@@ -12,6 +12,8 @@ import { clearHistoryVisibility } from "./HistoryShared";
 import PoweredBy from "./PoweredBy";
 import XIdOverlay from "./XIdOverlay";
 import SecurityExtras from "./SecurityExtras";
+import DropChecksOverlay from "./DropChecksOverlay";
+import { useXIdStatus } from "./useXIdStatus";
 
 const FRIEND_LABELS = { none: "Add friend", incoming: "Accept request", outgoing: "Request sent", friend: "Friends" };
 const VIEW_TITLES = { edit: "Edit profile", security: "Password & security", settings: "Settings" };
@@ -29,8 +31,10 @@ function joinedLabel(value) {
 
 export default function Profile() {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const target = params.get("playerId");
+  const { xidVerified } = useXIdStatus();
+  const checksAllowed = xidVerified === true;
 
   const { data, error, refresh, mutate } = usePlayerProfile();
   const nft = useNftState();
@@ -89,6 +93,14 @@ export default function Profile() {
     setMessage("");
   }, [target]);
 
+  useEffect(() => {
+    if (own && checksAllowed && params.get("checks") === "1") setModal("checks");
+  }, [own, checksAllowed, params]);
+
+  useEffect(() => {
+    if (!checksAllowed && (modal === "checks" || modal === "scan-check")) setModal(null);
+  }, [checksAllowed, modal]);
+
   const profile = own ? data?.profile : other;
 
   const run = async (action) => {
@@ -141,6 +153,11 @@ export default function Profile() {
     setPhoto("");
     setBannerPhoto("");
     setHistoryClear(null);
+    if (params.get("checks") === "1") {
+      const next = new URLSearchParams(params);
+      next.delete("checks");
+      setParams(next, { replace: true });
+    }
   };
 
   const requestHistoryClear = (mode) => {
@@ -393,6 +410,14 @@ export default function Profile() {
                     subtitle="Friends, news and referrals"
                     onClick={() => navigate("/community")}
                   />
+                  {checksAllowed ? (
+                    <MenuRow
+                      icon="ticket"
+                      title="Checks"
+                      subtitle="Issue QR crypto checks"
+                      onClick={() => openModal("checks")}
+                    />
+                  ) : null}
                 </section>
                 <button
                   type="button"
@@ -713,8 +738,13 @@ export default function Profile() {
         lavxBalance={data?.lavxBalance}
         onClose={closeModal}
       />
+      <DropChecksOverlay
+        open={checksAllowed && (modal === "checks" || modal === "scan-check")}
+        initialTab={modal === "scan-check" ? "scan" : "create"}
+        onClose={closeModal}
+      />
 
-      {modal && modal !== "qr" && modal !== "xid" ? (
+      {modal && modal !== "qr" && modal !== "xid" && modal !== "checks" && modal !== "scan-check" ? (
         <ProfileModal title={MODAL_TITLES[modal]} onClose={closeModal}>
           {modal === "photo" ? (
             <>
