@@ -34,6 +34,7 @@ const Buy = lazy(() => import("./Buy"));
 const Get = lazy(() => import("./Get"));
 const Profile = lazy(() => import("./Profile"));
 const Community = lazy(() => import("./Community"));
+const Chats = lazy(() => import("./Chats"));
 const History = lazy(() => import("./History"));
 const HistoryStats = lazy(() => import("./HistoryStats"));
 const State = lazy(() => import("./State"));
@@ -99,6 +100,7 @@ const islandRoutes = [
   { path: "setting", element: routeElement(Profile) },
   { path: "profile", element: routeElement(Profile) },
   { path: "community", element: routeElement(Community) },
+  { path: "chats", element: routeElement(Chats) },
   { path: "history", element: routeElement(History) },
   { path: "history/stats", element: routeElement(HistoryStats) },
   { path: "state", element: routeElement(State) },

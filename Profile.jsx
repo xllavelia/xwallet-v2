@@ -13,6 +13,7 @@ import PoweredBy from "./PoweredBy";
 import XIdOverlay from "./XIdOverlay";
 import SecurityExtras from "./SecurityExtras";
 import DropChecksOverlay from "./DropChecksOverlay";
+import Chats from "./Chats";
 import { useXIdStatus } from "./useXIdStatus";
 
 const FRIEND_LABELS = { none: "Add friend", incoming: "Accept request", outgoing: "Request sent", friend: "Friends" };
@@ -325,7 +326,7 @@ export default function Profile() {
   );
 
   return (
-    <main className="pf-page">
+    <main className={"pf-page" + (view === "chats" ? " pf-page-chats" : "")}>
       <input
         ref={fileInput}
         type="file"
@@ -343,13 +344,15 @@ export default function Profile() {
         aria-label="Upload banner"
       />
 
-      <header className="pf-topbar">
-        <button type="button" className="pf-round" onClick={back} aria-label="Go back">
-          <IconBack />
-        </button>
-        <span className="pf-topbar-title">{view === "profile" ? "Profile" : VIEW_TITLES[view]}</span>
-        <span className="pf-round pf-round-ghost" />
-      </header>
+      {view !== "chats" ? (
+        <header className="pf-topbar">
+          <button type="button" className="pf-round" onClick={back} aria-label="Go back">
+            <IconBack />
+          </button>
+          <span className="pf-topbar-title">{view === "profile" ? "Profile" : VIEW_TITLES[view]}</span>
+          <span className="pf-round pf-round-ghost" />
+        </header>
+      ) : null}
 
       {view === "profile" ? (
         <>
@@ -398,17 +401,18 @@ export default function Profile() {
                     subtitle="Basic, Battle Pass, cases and custom cards"
                     onClick={() => navigate("/balancecard?account=wallet")}
                   />
-                  <MenuRow
-                    icon="spark"
-                    title="NFT showcase"
-                    subtitle="Up to three NFTs on your banner"
-                    onClick={openShowcase}
-                  />
+                
                   <MenuRow
                     icon="people"
                     title="Community"
                     subtitle="Friends, news and referrals"
                     onClick={() => navigate("/community")}
+                  />
+                  <MenuRow
+                    icon="mail"
+                    title="Chats"
+                    subtitle="Direct messages and in-chat transfers"
+                    onClick={() => setView("chats")}
                   />
                   {checksAllowed ? (
                     <MenuRow
@@ -681,6 +685,10 @@ export default function Profile() {
           <footer className="pf-footer">xwallet · English</footer>
           <PoweredBy />
         </div>
+      ) : null}
+
+      {view === "chats" ? (
+        <Chats onBack={() => setView("profile")} />
       ) : null}
 
       {view === "security" ? (

@@ -20,10 +20,15 @@ import { Icon } from "./icons";
 import { haptic } from "./haptic";
 
 // git add .
-// git commit -m "create frend check"
+// git commit -m "create chats!"
 // git push -u origin main 
 
 // git commit -m "fix"
+
+// git add -A
+// git commit --amend --no-edit
+// git push --force-with-lease
+
 
 // git add .
 // git commit --amend --no-edit

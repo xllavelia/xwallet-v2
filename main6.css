@@ -34,16 +34,6 @@
   cursor: default;
 }
 
-.pf-page button:focus-visible,
-.cm-page button:focus-visible,
-.pf-modal button:focus-visible,
-.pf-modal input:focus-visible,
-.pf-modal textarea:focus-visible,
-.pf-page input:focus-visible,
-.pf-page textarea:focus-visible {
-  outline: 2px solid var(--xlavelia);
-  outline-offset: 3px;
-}
 
 .pf-hidden-input {
   display: none;
@@ -70,7 +60,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #1b1b19;
+  background: #1c1c1c;
   color: #f4f2ec;
 }
 

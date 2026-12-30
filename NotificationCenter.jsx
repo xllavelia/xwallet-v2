@@ -5,9 +5,10 @@ import { Icon } from "./icons";
 import { AssetLogo } from "./AssetLogos";
 import { OdometerValue } from "./OdometerValue";
 import { haptic } from "./haptic";
-import { authFetch, pollWhenVisible } from "./apiClient";
+import { API_BASE, authFetch, currentPlayerId, pollWhenVisible } from "./apiClient";
 import { startCheckNotifications } from "./checkNotifications";
 import { useXIdStatus } from "./useXIdStatus";
+import { chatRuntime } from "./chatRuntime";
 import {
   COLOR_SWATCHES,
   MODULE_META,
@@ -145,6 +146,106 @@ export default function NotificationCenter() {
   useEffect(() => {
     if (xidVerified !== true) return;
     return startCheckNotifications();
+  }, [xidVerified]);
+
+  // Global chat stream: shows a top toast for incoming messages/transfers even
+  // when the Chats screen is closed. Suppressed for the chat currently open.
+  useEffect(() => {
+    if (xidVerified !== true) return;
+    const token = localStorage.getItem("xw_token");
+    if (!token) return;
+    const meId = currentPlayerId();
+    let cancelled = false;
+    let controller = null;
+    const seen = new Set();
+
+    async function connect() {
+      while (!cancelled) {
+        controller = new AbortController();
+        try {
+          const res = await fetch(API_BASE + "/chat/stream", {
+            headers: { Authorization: "Bearer " + token },
+            signal: controller.signal
+          });
+          if (!res.ok || !res.body) throw new Error("stream failed");
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buf = "";
+
+          while (!cancelled) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buf += decoder.decode(value, { stream: true });
+            const parts = buf.split("\n\n");
+            buf = parts.pop() || "";
+
+            for (const chunk of parts) {
+              const line = chunk.trim();
+              if (!line.startsWith("data:")) continue;
+              const raw = line.slice(5).trim();
+              if (!raw) continue;
+              let evt = null;
+              try { evt = JSON.parse(raw); } catch { continue; }
+
+              if (evt.type === "message" && evt.data?.message) {
+                const msg = evt.data.message;
+                if (msg.senderPlayerId === meId) continue;
+                if (msg.senderPlayerId === chatRuntime.activePeerId) continue;
+                if (!chatRuntime.notificationsEnabled) continue;
+                if (chatRuntime.mutedPeerIds && chatRuntime.mutedPeerIds.has(msg.senderPlayerId)) continue;
+                if (seen.has(msg.id)) continue;
+                seen.add(msg.id);
+                if (seen.size > 200) seen.delete(seen.values().next().value);
+
+                const senderName = evt.data.senderUsername || msg.senderPlayerId;
+                const kind = msg.kind;
+                let moduleKey = "chat";
+                let title = "@" + senderName;
+                let subtitle = msg.body || "New message";
+                let amountText = null;
+                let amountTone = "neutral";
+
+                if (kind === "transfer") {
+                  moduleKey = "transfers";
+                  title = "Transfer from @" + senderName;
+                  subtitle = msg.body || "In chat";
+                  amountText = "+$" + Number(msg.transferAmount || 0).toFixed(2);
+                  amountTone = "pos";
+                } else if (kind === "request") {
+                  title = "Payment request";
+                  subtitle = "From @" + senderName;
+                  amountText = "$" + Number(msg.transferAmount || 0).toFixed(2);
+                } else if (kind === "check") {
+                  title = "Check from @" + senderName;
+                  subtitle = "Crypto check";
+                  amountText = "$" + Number(msg.transferAmount || 0).toFixed(2);
+                }
+
+                pushNotification({
+                  module: moduleKey,
+                  importance: "important",
+                  title,
+                  subtitle,
+                  amountText,
+                  amountTone,
+                  route: "/chats",
+                  actionLabel: "Open chat"
+                });
+              }
+            }
+          }
+        } catch {
+          if (cancelled) break;
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+        }
+      }
+    }
+
+    connect();
+    return () => {
+      cancelled = true;
+      controller?.abort();
+    };
   }, [xidVerified]);
 
   useEffect(() => {

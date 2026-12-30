@@ -11,6 +11,14 @@ export const MODULE_META = {
     actionLabel: "Open receipt",
     importance: "important"
   },
+  chat: {
+    label: "Chat",
+    icon: "mail",
+    defaultColor: "#f0dfad",
+    defaultRoute: "/chats",
+    actionLabel: "Open chat",
+    importance: "important"
+  },
   checks: {
     label: "Checks",
     icon: "ticket",
