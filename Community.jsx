@@ -40,7 +40,7 @@ function readProfiles(value) {
 }
 
 function readCommunity(value) {
-  if (!value || !Array.isArray(value.news) || value.news.some((story) => !story || story.id == null || typeof story.title !== "string")) {
+  if (!value || typeof value !== "object") {
     throw new Error("Community returned an incomplete response. Please retry.");
   }
   return {
@@ -50,6 +50,20 @@ function readCommunity(value) {
     outgoing: readProfiles(value.outgoing),
     leaderboard: readProfiles(value.leaderboard),
   };
+}
+
+function readAnnouncements(value) {
+  if (
+    !value ||
+    !Array.isArray(value.items) ||
+    value.items.some((item) => !item || item.id == null || typeof item.title !== "string" || typeof item.body !== "string")
+  ) {
+    throw new Error("Announcements returned an incomplete response. Please retry.");
+  }
+  return value.items
+    .filter((item) => item.title.trim() && item.body.trim())
+    .slice()
+    .sort((a, b) => (publishedDate(b.createdAt)?.getTime() || 0) - (publishedDate(a.createdAt)?.getTime() || 0));
 }
 
 function readReferral(value) {
@@ -157,15 +171,15 @@ function Notice({ title, error, onRetry, busy = false }) {
 }
 
 function ArticleSheet({ story, onClose }) {
-  const text = typeof story.body === "string" && story.body.trim() ? story.body : (typeof story.summary === "string" ? story.summary : "");
-  const date = publishedDate(story.publishedAt);
+  const text = typeof story.body === "string" ? story.body.trim() : "";
+  const date = publishedDate(story.createdAt);
   return (
     <ProfileModal title={story.title} onClose={onClose} className="cm-article">
       <div className="cm-article-meta">
-        <span>{story.category || "News"}</span>
+        <span>News</span>
         {date ? <time dateTime={date.toISOString()}>{date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</time> : null}
       </div>
-      {text.trim() ? (
+      {text ? (
         text
           .split(/\r?\n\s*\r?\n/)
           .map((paragraph, index) => <p key={index}>{paragraph}</p>)
@@ -401,6 +415,7 @@ export default function Community() {
   const uid = useId();
   const own = usePlayerProfile();
   const community = useRemoteResource("/community", readCommunity);
+  const announcements = useRemoteResource("/announcements/all", readAnnouncements);
   const [overlay, setOverlay] = useState(null);
   const [query, setQuery] = useState("");
   const [searchRevision, setSearchRevision] = useState(0);
@@ -418,14 +433,7 @@ export default function Community() {
   const search = usePlayerSearch(query, ownId, searchRevision);
   const data = community.data;
 
-  const news = useMemo(
-    () =>
-      (data?.news || [])
-        .filter((story) => story.isPublished !== false)
-        .slice()
-        .sort((a, b) => (publishedDate(b.publishedAt)?.getTime() || 0) - (publishedDate(a.publishedAt)?.getTime() || 0)),
-    [data?.news],
-  );
+  const news = announcements.data || [];
   const leaders = useMemo(
     () =>
       (data?.leaderboard || [])
@@ -448,7 +456,10 @@ export default function Community() {
 
   useEffect(() => {
     const refresh = () => {
-      if (!mutationLock.current) void community.refresh();
+      if (!mutationLock.current) {
+        void community.refresh();
+        void announcements.refresh();
+      }
     };
     window.addEventListener("focus", refresh);
     window.addEventListener("xw-profile-changed", refresh);
@@ -456,7 +467,7 @@ export default function Community() {
       window.removeEventListener("focus", refresh);
       window.removeEventListener("xw-profile-changed", refresh);
     };
-  }, [community.refresh]);
+  }, [community.refresh, announcements.refresh]);
 
   const closeOverlay = useCallback(() => setOverlay(null), []);
   const openProfile = useCallback(
@@ -599,28 +610,43 @@ export default function Community() {
             <h2 id={uid + "-news"}>News</h2>
             {news.length ? <span className="cm-badge">{news.length}</span> : null}
           </div>
+          {announcements.error ? (
+            <Notice
+              title={announcements.data ? "Could not refresh news" : "Could not load news"}
+              error={announcements.error}
+              onRetry={() => void announcements.refresh()}
+              busy={announcements.loading}
+            />
+          ) : null}
+          {announcements.loading && !announcements.data ? <p className="cm-loading">Loading news…</p> : null}
           {news.length ? (
-            <div className="cm-swipe">
+            <div className={"cm-swipe" + (news.length === 1 ? " is-single" : "")}>
               {news.map((story) => {
-                const date = publishedDate(story.publishedAt);
+                const date = publishedDate(story.createdAt);
+                const preview = story.body.replace(/\s+/g, " ").trim();
                 return (
                   <button
                     type="button"
                     key={story.id}
                     className="cm-story"
                     onClick={() => setOverlay({ type: "article", story })}
-                    aria-label={"Read story: " + story.title}
+                    aria-label={"Read news: " + story.title}
                   >
                     <span className="cm-story-top">
-                      <span className="cm-badge">{story.category || "News"}</span>
+                      <span className="cm-badge">News</span>
                       {date ? (
                         <time dateTime={date.toISOString()}>
-                          {date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                          {date.toLocaleDateString(
+                            "en-US",
+                            date.getFullYear() === new Date().getFullYear()
+                              ? { month: "short", day: "numeric" }
+                              : { month: "short", day: "numeric", year: "numeric" },
+                          )}
                         </time>
                       ) : null}
                     </span>
                     <strong>{story.title}</strong>
-                    {story.summary ? <span className="cm-story-text">{story.summary}</span> : null}
+                    {preview ? <span className="cm-story-text">{preview}</span> : null}
                     <span className="cm-story-more">
                       Read
                       <ProfileIcon name="arrow" />
@@ -629,9 +655,9 @@ export default function Community() {
                 );
               })}
             </div>
-          ) : (
-            <p className="cm-empty-note">Published stories will appear here.</p>
-          )}
+          ) : !announcements.loading && !announcements.error ? (
+            <p className="cm-empty-note">Announcements will appear here.</p>
+          ) : null}
         </section>
 
         <div className="cm-actions">
