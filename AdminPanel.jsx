@@ -7,6 +7,66 @@ import { Icon } from "./icons";
 
 var STATUS_OPTIONS = ["lucky", "young", "saint", "legendary", "legacy", "rivender", "royal"];
 
+// Sealed admin drop helpers: stocks & crypto are configured in USD, converted to units at live price.
+var SEALED_CRYPTO_ASSETS = [
+  { symbol: "BTC", name: "Bitcoin", color: "#f7931a" },
+  { symbol: "ETH", name: "Ethereum", color: "#8c8fee" },
+  { symbol: "SOL", name: "Solana", color: "#14f195" },
+  { symbol: "TON", name: "Toncoin", color: "#0098ea" }
+];
+
+var SEALED_CARD_DESIGNS = [
+  ["card-sage", "Sage · Battle Pass"],
+  ["card-coral", "Coral · Battle Pass"],
+  ["card-glacier", "Glacier · Battle Pass"],
+  ["card-dusk", "Dusk · Battle Pass"],
+  ["card-aurora", "Aurora · Battle Pass"],
+  ["card-ember", "Ember · Battle Pass"],
+  ["card-prism", "Prism · Battle Pass"],
+  ["card-silver", "Silver · Case"],
+  ["card-gold", "Gold · Case"],
+  ["card-platinum", "Platinum · Case"],
+  ["card-supernova", "Supernova · Case"],
+  ["card-cocoa", "Cocoa · Case"],
+  ["card-olive", "Olive · Case"],
+  ["card-silk", "Silk · Shop"],
+  ["card-nebula", "Nebula · Shop"],
+  ["card-iridescent", "Iridescent · Shop"]
+];
+
+var SEALED_SYNC_KEYS = [
+  ["cash-nano", "CASH.NANO"],
+  ["xp-pulse", "XP.PULSE"],
+  ["lavx-relay", "LAVX.RELAY"],
+  ["vch-mint", "VCH.MINT"],
+  ["equity-tap", "EQ.TAP"],
+  ["cash-blade", "CASH.BLADE"],
+  ["nft-forge", "NFT.FORGE"],
+  ["lavx-core", "LAVX.CORE"],
+  ["vch-vault", "VCH.VAULT"],
+  ["cash-obsidian", "OBSIDIAN.$"],
+  ["nft-apex", "APEX.NFT"],
+  ["xavero-root", "ROOT.LAVX"]
+];
+
+function sealedUsdText(v) {
+  return "$" + (Number(v) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function sealedPriceText(v) {
+  var n = Number(v) || 0;
+  if (n >= 1000) return "$" + n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  if (n >= 1) return "$" + n.toFixed(2);
+  return "$" + n.toFixed(4);
+}
+
+function sealedQtyText(v) {
+  var n = Number(v) || 0;
+  if (!(n > 0)) return "0";
+  if (n >= 1) return String(Number(n.toFixed(4)));
+  return String(Number(n.toFixed(8)));
+}
+
 function formatNewsDate(v) {
   if (!v) return "";
   var d = new Date(v);
@@ -65,6 +125,163 @@ function AdminPanel() {
   var [promoMsg, setPromoMsg] = useState(null);
   var [promoBusy, setPromoBusy] = useState(false);
   var [promoBusyId, setPromoBusyId] = useState(null);
+
+  var [sealedList, setSealedList] = useState([]);
+  var [sealedFormOpen, setSealedFormOpen] = useState(false);
+  var [sealedScope, setSealedScope] = useState("all");
+  var [sealedTo, setSealedTo] = useState("");
+  var [sealedTheme, setSealedTheme] = useState("gold");
+  var [sealedSig, setSealedSig] = useState("");
+  var [sealedType, setSealedType] = useState("usdt");
+  var [sealedVal, setSealedVal] = useState("25");
+  var [sealedSym, setSealedSym] = useState("AAPL");
+  var [sealedRewards, setSealedRewards] = useState([]);
+  var [sealedMsg, setSealedMsg] = useState(null);
+  var [sealedBusy, setSealedBusy] = useState(false);
+  var [sealedAssets, setSealedAssets] = useState(null);
+  var [sealedAssetsBusy, setSealedAssetsBusy] = useState(false);
+  var [sealedAssetsErr, setSealedAssetsErr] = useState("");
+
+  var loadSealedDrops = useCallback(function () {
+    authFetch("/admin/sealed/list")
+      .then(function (d) { setSealedList((d && d.items) || []); })
+      .catch(function () {});
+  }, []);
+
+  var loadSealedAssets = useCallback(function () {
+    setSealedAssetsBusy(true);
+    setSealedAssetsErr("");
+    var stocksReq = authFetch("/stocks/catalog")
+      .then(function (rows) {
+        return (Array.isArray(rows) ? rows : []).map(function (s) {
+          return { symbol: s.symbol, name: s.name || s.symbol, color: s.color || "#8a8a8a", price: Number(s.price) || 0 };
+        });
+      })
+      .catch(function () { return []; });
+    // Binance uses its own array format: [{"symbol":"BTCUSDT"},...]
+    var quoteSymbols = encodeURIComponent(JSON.stringify(SEALED_CRYPTO_ASSETS.map(function (c) { return { symbol: c.symbol + "USDT" }; })));
+    var cryptoReq = fetch("https://api.binance.com/api/v3/ticker/price?symbols=" + quoteSymbols)
+      .then(function (res) { return res.json(); })
+      .then(function (rows) {
+        var by = {};
+        (Array.isArray(rows) ? rows : []).forEach(function (row) {
+          by[String(row.symbol || "").replace("USDT", "")] = parseFloat(row.price) || 0;
+        });
+        return SEALED_CRYPTO_ASSETS.map(function (c) {
+          return { symbol: c.symbol, name: c.name, color: c.color, price: by[c.symbol] || 0 };
+        });
+      })
+      .catch(function () {
+        return SEALED_CRYPTO_ASSETS.map(function (c) {
+          return { symbol: c.symbol, name: c.name, color: c.color, price: 0 };
+        });
+      });
+    Promise.all([stocksReq, cryptoReq]).then(function (res) {
+      var stocks = res[0] || [];
+      var crypto = res[1] || [];
+      setSealedAssets({ stocks: stocks, crypto: crypto });
+      var missing = stocks.filter(function (s) { return !(s.price > 0); }).length + crypto.filter(function (c) { return !(c.price > 0); }).length;
+      if (missing > 0) setSealedAssetsErr("Some live prices are unavailable right now. Tap Refresh before adding those assets.");
+      setSealedAssetsBusy(false);
+    });
+  }, []);
+
+  useEffect(function () {
+    loadSealedDrops();
+  }, [loadSealedDrops]);
+
+  useEffect(function () {
+    if (sealedFormOpen && !sealedAssets) loadSealedAssets();
+  }, [sealedFormOpen, sealedAssets, loadSealedAssets]);
+
+  var sealedIsAsset = sealedType === "stock" || sealedType === "crypto";
+  var sealedAssetList = !sealedAssets ? [] : (sealedType === "stock" ? sealedAssets.stocks : sealedType === "crypto" ? sealedAssets.crypto : []);
+  var sealedAsset = sealedAssetList.filter(function (a) { return a.symbol === sealedSym; })[0] || null;
+  var sealedUsd = Number(sealedVal) || 0;
+  var sealedQty = sealedAsset && sealedAsset.price > 0 && sealedUsd > 0 ? sealedUsd / sealedAsset.price : 0;
+
+  function handleSealedTypeChange(next) {
+    setSealedType(next);
+    setSealedMsg(null);
+    if (next === "stock") setSealedSym("AAPL");
+    else if (next === "crypto") setSealedSym("BTC");
+    else if (next === "card_design") setSealedSym("card-gold");
+    else if (next === "sync_key") setSealedSym("cash-nano");
+  }
+
+  function addAdminSealedReward() {
+    var r = null;
+    var num = Number(sealedVal);
+    setSealedMsg(null);
+    if (sealedType === "usdt") {
+      if (!(num > 0)) { setSealedMsg({ ok: false, text: "Enter a USDT amount greater than 0." }); return; }
+      var usdt = Math.round(num * 100) / 100;
+      r = { type: "usdt", amount: usdt, label: sealedUsdText(usdt) + " USDT" };
+    } else if (sealedType === "voucher_light" || sealedType === "voucher_medium" || sealedType === "voucher_heavy") {
+      var tier = sealedType.slice(8);
+      var count = Math.max(1, Math.floor(num || 1));
+      r = { type: "voucher_gift", tier: tier, count: count, label: count + "× " + tier.charAt(0).toUpperCase() + tier.slice(1) + " Voucher" };
+    } else if (sealedIsAsset) {
+      if (!sealedAsset) { setSealedMsg({ ok: false, text: "Pick an asset first." }); return; }
+      if (!(sealedAsset.price > 0)) { setSealedMsg({ ok: false, text: "No live price for " + sealedAsset.symbol + ". Tap Refresh and try again." }); return; }
+      if (!(num > 0)) { setSealedMsg({ ok: false, text: "Enter a value in USD greater than 0." }); return; }
+      var usd = Math.round(num * 100) / 100;
+      var qty = Number((usd / sealedAsset.price).toFixed(8));
+      if (!(qty > 0)) { setSealedMsg({ ok: false, text: "That USD value is too small for " + sealedAsset.symbol + "." }); return; }
+      r = {
+        type: sealedType,
+        symbol: sealedAsset.symbol,
+        amount: qty,
+        label: sealedUsdText(usd) + " · " + sealedQtyText(qty) + " " + sealedAsset.symbol
+      };
+    } else if (sealedType === "card_design") {
+      var design = SEALED_CARD_DESIGNS.filter(function (d) { return d[0] === sealedSym; })[0];
+      r = { type: "card_design", designKey: sealedSym, label: "Card design: " + (design ? design[1].split(" · ")[0] : sealedSym) };
+    } else if (sealedType === "sync_key") {
+      var key = SEALED_SYNC_KEYS.filter(function (k) { return k[0] === sealedSym; })[0];
+      r = { type: "sync_key", catalogId: sealedSym, label: "Sync key: " + (key ? key[1] : sealedSym) };
+    }
+    if (r) setSealedRewards(function (prev) { return prev.concat([r]); });
+  }
+
+  async function handleCreateAdminSealed() {
+    if (sealedRewards.length < 2 || sealedBusy) return;
+    setSealedBusy(true);
+    setSealedMsg(null);
+    try {
+      await authFetch("/admin/sealed/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetScope: sealedScope,
+          toPlayerId: sealedScope === "user" ? sealedTo.trim() : "",
+          theme: sealedTheme,
+          signature: sealedSig.trim(),
+          rewards: sealedRewards
+        })
+      });
+      setSealedRewards([]);
+      setSealedSig("");
+      setSealedTo("");
+      setSealedFormOpen(false);
+      pushToast("Sealed drop created");
+      loadSealedDrops();
+    } catch (e) {
+      setSealedMsg({ ok: false, text: e.message || "Error" });
+    } finally {
+      setSealedBusy(false);
+    }
+  }
+
+  async function handleDeleteAdminSealed(id) {
+    try {
+      await authFetch("/admin/sealed/delete?id=" + encodeURIComponent(id), { method: "DELETE" });
+      pushToast("Deleted drop #" + id);
+      loadSealedDrops();
+    } catch (e) {
+      pushToast(e.message || "Error");
+    }
+  }
 
   var [economy, setEconomy] = useState(null);
   var loadEconomy = useCallback(function () {
@@ -662,6 +879,169 @@ function AdminPanel() {
                       >
                         Delete
                       </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* ── Sealed Drops ──────────────────────────── */}
+      <div className="adm-section adn-block">
+        <div className="adn-head">
+          <div className="adn-heading">
+            <span className="adn-eyebrow">Gift envelopes</span>
+            <h2 className="adn-title">Sealed Drops</h2>
+          </div>
+          <button
+            type="button"
+            className={"adn-create-btn" + (sealedFormOpen ? " is-open" : "")}
+            onClick={function () { setSealedFormOpen(function (v) { return !v; }); setSealedMsg(null); }}
+          >
+            <Icon name={sealedFormOpen ? "close" : "plus"} />
+            <span>{sealedFormOpen ? "Cancel" : "Create"}</span>
+          </button>
+        </div>
+
+        {sealedFormOpen && (
+          <div className="adn-form">
+            <select className="adn-input" value={sealedScope} onChange={function (e) { setSealedScope(e.target.value); }}>
+              <option value="all">Send to ALL players</option>
+              <option value="user">Send to specific Player ID</option>
+            </select>
+            {sealedScope === "user" && (
+              <input className="adn-input" placeholder="Player ID (6 digits)" value={sealedTo} onChange={function (e) { setSealedTo(e.target.value.replace(/\D/g, "").slice(0, 6)); }} />
+            )}
+            <select className="adn-input" value={sealedTheme} onChange={function (e) { setSealedTheme(e.target.value); }}>
+              <option value="gold">Theme: Gold (xlavelia)</option>
+              <option value="obsidian">Theme: Silver</option>
+              <option value="emerald">Theme: Emerald</option>
+              <option value="crimson">Theme: Ruby</option>
+            </select>
+            <input className="adn-input" placeholder="Signature / note" maxLength={120} value={sealedSig} onChange={function (e) { setSealedSig(e.target.value); }} />
+            <div style={{ display: "grid", gridTemplateColumns: sealedType === "card_design" || sealedType === "sync_key" ? "1fr" : "1fr 1fr", gap: 8 }}>
+              <select className="adn-input" value={sealedType} onChange={function (e) { handleSealedTypeChange(e.target.value); }}>
+                <option value="usdt">USDT</option>
+                <option value="voucher_light">Light Voucher</option>
+                <option value="voucher_medium">Medium Voucher</option>
+                <option value="voucher_heavy">Heavy Voucher</option>
+                <option value="stock">Stock — value in USD</option>
+                <option value="crypto">Crypto — value in USD</option>
+                <option value="card_design">Card Design</option>
+                <option value="sync_key">Sync Key</option>
+              </select>
+              {sealedType !== "card_design" && sealedType !== "sync_key" && (
+                <input
+                  className="adn-input"
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder={sealedIsAsset ? "Value in USD" : "Amount / count"}
+                  value={sealedVal}
+                  onChange={function (e) { setSealedVal(e.target.value); }}
+                />
+              )}
+            </div>
+            {sealedIsAsset && (
+              <div className="adn-asset">
+                <div className="adn-asset-row">
+                  <select
+                    className="adn-input"
+                    value={sealedSym}
+                    onChange={function (e) { setSealedSym(e.target.value); }}
+                    disabled={sealedAssetsBusy || sealedAssetList.length === 0}
+                  >
+                    {sealedAssetList.length === 0 && (
+                      <option value={sealedSym}>{sealedAssetsBusy || !sealedAssets ? "Loading live prices…" : "Assets unavailable"}</option>
+                    )}
+                    {sealedAssetList.map(function (a) {
+                      return (
+                        <option key={a.symbol} value={a.symbol}>
+                          {a.name} ({a.symbol}){a.price > 0 ? " · " + sealedPriceText(a.price) : ""}
+                        </option>
+                      );
+                    })}
+                  </select>
+                  <button type="button" className="adn-btn adn-btn-reset" disabled={sealedAssetsBusy} onClick={loadSealedAssets}>
+                    {sealedAssetsBusy ? "Loading…" : "Refresh"}
+                  </button>
+                </div>
+                <div className={"adn-asset-hint" + (sealedAssetsErr ? " is-err" : "")}>
+                  {sealedAsset && sealedAsset.price > 0 ? (
+                    sealedUsd > 0 ? (
+                      <span>Gift worth <b>{sealedUsdText(sealedUsd)}</b> → <b>{sealedQtyText(sealedQty)} {sealedAsset.symbol}</b> at {sealedPriceText(sealedAsset.price)}</span>
+                    ) : (
+                      <span>Live price: <b>{sealedPriceText(sealedAsset.price)}</b> per {sealedAsset.symbol}. Enter the gift value in USD.</span>
+                    )
+                  ) : sealedAssetsErr ? (
+                    <span>{sealedAssetsErr}</span>
+                  ) : sealedAssetsBusy || !sealedAssets ? (
+                    <span>Loading live prices…</span>
+                  ) : (
+                    <span>No live price for this asset. Tap Refresh.</span>
+                  )}
+                </div>
+              </div>
+            )}
+            {sealedType === "card_design" && (
+              <select className="adn-input" value={sealedSym} onChange={function (e) { setSealedSym(e.target.value); }}>
+                {SEALED_CARD_DESIGNS.map(function (d) {
+                  return <option key={d[0]} value={d[0]}>{d[1]}</option>;
+                })}
+              </select>
+            )}
+            {sealedType === "sync_key" && (
+              <select className="adn-input" value={sealedSym} onChange={function (e) { setSealedSym(e.target.value); }}>
+                {SEALED_SYNC_KEYS.map(function (k) {
+                  return <option key={k[0]} value={k[0]}>{k[1]}</option>;
+                })}
+              </select>
+            )}
+            <button type="button" className="adn-btn adn-btn-reset" onClick={addAdminSealedReward}>+ Add reward</button>
+            {sealedRewards.length > 0 && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, fontSize: 10 }}>
+                {sealedRewards.map(function (r, idx) {
+                  return (
+                    <span
+                      key={idx}
+                      style={{ padding: "4px 8px", borderRadius: 999, background: "#262626", color: "#f0dfad", cursor: "pointer" }}
+                      onClick={function () { setSealedRewards(function (prev) { return prev.filter(function (_, i) { return i !== idx; }); }); }}
+                    >
+                      {r.label + " ×"}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+            <div className="adn-form-foot">
+              <span className="adn-limit">{sealedRewards.length + " reward(s) · min 2"}</span>
+              <button type="button" className="adn-publish-btn" disabled={sealedBusy || sealedRewards.length < 2} onClick={handleCreateAdminSealed}>
+                {sealedBusy ? "Sending…" : "Publish Drop"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {sealedMsg && <div className={"adm-msg " + (sealedMsg.ok ? "ok" : "err")}>{sealedMsg.text}</div>}
+
+        {sealedList.length === 0 ? (
+          <div className="adn-empty">No admin Sealed drops yet.</div>
+        ) : (
+          <div className="adn-list">
+            {sealedList.map(function (d) {
+              return (
+                <div className="adn-item" key={d.id}>
+                  <div className="adn-item-top">
+                    <span className="adn-item-id">{d.code}</span>
+                    <span className="adn-item-date">{d.targetScope === "all" ? "ALL PLAYERS" : ("TO #" + d.recipientPlayerId)}</span>
+                  </div>
+                  <h3 className="adn-item-title">{d.signature || "Official Sealed Drop"}</h3>
+                  <div className="adn-item-foot">
+                    <div className="adn-item-stat"><span>{(d.rewards || []).length + " rewards"}</span></div>
+                    <div className="adn-item-actions">
+                      <button type="button" className="adn-btn adn-btn-del" onClick={function () { handleDeleteAdminSealed(d.id); }}>Delete</button>
                     </div>
                   </div>
                 </div>

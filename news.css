@@ -312,6 +312,55 @@
   font-family: "Inter", sans-serif;
 }
 
+.adn-asset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: #1b1b1b;
+}
+
+.adn-asset-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.adn-asset-row .adn-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.adn-asset-row .adn-btn {
+  flex: 0 0 auto;
+  height: 46px;
+  padding: 0 14px;
+  background: rgba(240, 223, 173, 0.1);
+  color: var(--xlavelia, #f0dfad);
+}
+
+.adn-asset-row .adn-btn:hover:not(:disabled) {
+  background: rgba(240, 223, 173, 0.17);
+}
+
+.adn-asset-hint {
+  font-family: "Inter", sans-serif;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.48);
+}
+
+.adn-asset-hint b {
+  color: var(--xlavelia, #f0dfad);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.adn-asset-hint.is-err {
+  color: #ff8a80;
+}
+
 .adn-form-foot {
   display: flex;
   align-items: center;

@@ -1,0 +1,1216 @@
+/* SEALED — editorial paper envelope (open stage, reveal, constructor) */
+
+.sld-backdrop {
+  --sld-speed: 1;
+  --sld-sp: var(--sld-speed, 1);
+  --sld-a: #f0dfad;
+  --sld-paper: #f3e6c4;
+  --sld-paper-hi: #fcf4df;
+  --sld-paper-lo: #e2d2ab;
+  --sld-paper-deep: #c4b085;
+  --sld-ink: #131313;
+  --sld-liner: #2b2216;
+  --sld-ui-ink: #16130d;
+  --sld-seal-ink-lo: #c9b276;
+  position: fixed;
+  inset: 0;
+  z-index: 2600;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: max(18px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(95% 60% at 50% 32%, #181818 0%, #0e0e0e 56%, #090909 100%);
+  color: #f4f0e6;
+  font-family: "Unbounded", sans-serif;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  isolation: isolate;
+}
+
+.sld-backdrop::-webkit-scrollbar {
+  display: none;
+}
+
+.sld-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.055) 0.7px, transparent 0.8px);
+  background-size: 4px 4px;
+  opacity: 0.4;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sld-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(80% 62% at 50% 44%, transparent 0%, rgba(0, 0, 0, 0.18) 62%, rgba(0, 0, 0, 0.68) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sld-backdrop.is-obsidian {
+  --sld-a: #e8ebf0;
+  --sld-paper: #dfe3e8;
+  --sld-paper-hi: #f3f5f8;
+  --sld-paper-lo: #c8ced6;
+  --sld-paper-deep: #a7afb9;
+  --sld-ink: #111316;
+  --sld-liner: #20242b;
+  --sld-ui-ink: #111316;
+  --sld-seal-ink-lo: #b3bbc7;
+}
+
+.sld-backdrop.is-emerald {
+  --sld-a: #9be8b2;
+  --sld-paper: #cfe7d5;
+  --sld-paper-hi: #e8f5eb;
+  --sld-paper-lo: #b1d0b9;
+  --sld-paper-deep: #8eae96;
+  --sld-ink: #0f1c14;
+  --sld-liner: #182c1e;
+  --sld-ui-ink: #0d1c12;
+  --sld-seal-ink-lo: #6fcf8c;
+}
+
+.sld-backdrop.is-crimson {
+  --sld-a: #ffa3b3;
+  --sld-paper: #efd0d4;
+  --sld-paper-hi: #fae4e7;
+  --sld-paper-lo: #dbb6bc;
+  --sld-paper-deep: #ba9099;
+  --sld-ink: #1b0e11;
+  --sld-liner: #2e1a1e;
+  --sld-ui-ink: #1b0c10;
+  --sld-seal-ink-lo: #e88798;
+}
+
+/* Stage */
+.sld-stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 356px;
+  margin-block: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.sld-top-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sld-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--sld-a, #f0dfad);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  max-width: 66%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sld-kicker i {
+  flex: 0 0 5px;
+  width: 5px;
+  height: 5px;
+  background: var(--sld-a, #f0dfad);
+  transform: rotate(45deg);
+}
+
+.sld-skip-btn {
+  height: 30px;
+  padding: 0 13px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+  color: rgba(255, 255, 255, 0.58);
+  font-family: "Unbounded", sans-serif;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.sld-skip-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+}
+
+.sld-skip-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.sld-skip-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sld-err-msg {
+  font-family: "Inter", sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #ff7a72;
+  text-align: center;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Envelope                                                                   */
+/* -------------------------------------------------------------------------- */
+
+.sld-env-motion {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+.sld-env-motion.is-opening {
+  cursor: default;
+}
+
+.sld-env-motion:focus-visible .sld-env-wrap {
+  outline: 2px solid var(--sld-a, #f0dfad);
+  outline-offset: 9px;
+  border-radius: 22px;
+}
+
+.sld-env-wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+}
+
+/* NOTE: .sld-env must stay a flat stacking context. Keeping preserve-3d here
+   makes the browser depth-sort the rising sheet in front of the closed flap. */
+.sld-env {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 360 / 232;
+  transform: rotate(-1.6deg);
+  perspective: 1400px;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .sld-env-motion:hover .sld-env {
+    transform: rotate(-0.5deg) translateY(-4px);
+  }
+}
+
+/* Back layer: dark lining */
+.sld-env-base {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+  border-radius: 16px;
+  box-shadow:
+    0 2.5px 0 var(--sld-paper-deep, #c4b085),
+    0 34px 44px -20px rgba(0, 0, 0, 0.95),
+    0 14px 22px -10px rgba(0, 0, 0, 0.55);
+}
+
+/* Letter sheet tucked between the lining and the front pocket */
+.sld-env-sheet {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 3.5%;
+  height: 84%;
+  z-index: 2;
+  box-sizing: border-box;
+  padding: 12px 14px 11px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fffdf6 0%, var(--sld-paper-hi, #fcf4df) 42%, var(--sld-paper, #f3e6c4) 100%);
+  color: var(--sld-ink, #131313);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.08),
+    0 10px 18px -12px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  transform: translateY(0) rotate(0deg);
+  will-change: transform;
+  overflow: hidden;
+}
+
+.sld-env-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sld-env-sheet-mark {
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  background: var(--sld-ink, #131313);
+  display: inline-grid;
+  place-items: center;
+}
+
+.sld-env-sheet-mark svg {
+  width: 8px;
+  height: 8px;
+  fill: none;
+  stroke: var(--sld-a, #f0dfad);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.sld-env-sheet-brand {
+  font-family: "Unbounded", sans-serif;
+  font-size: 6.4px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--sld-ink, #131313);
+}
+
+.sld-env-sheet-tag {
+  margin-left: auto;
+  font-family: "Unbounded", sans-serif;
+  font-size: 5.2px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sld-ink, #131313);
+  opacity: 0.5;
+  white-space: nowrap;
+}
+
+.sld-env-sheet-note {
+  margin: 8px 0 0;
+  font-family: "Syne", "Unbounded", sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--sld-ink, #131313);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sld-env-sheet-rows {
+  margin-top: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sld-env-sheet-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sld-env-sheet-row i {
+  flex: 0 0 12px;
+  font-style: normal;
+  font-family: "Unbounded", sans-serif;
+  font-size: 5.4px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--sld-ink, #131313);
+  opacity: 0.4;
+}
+
+.sld-env-sheet-row b {
+  display: block;
+  width: 62%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--sld-ink, #131313);
+  opacity: 0.13;
+}
+
+.sld-env-sheet-row:nth-child(even) b {
+  width: 46%;
+}
+
+.sld-env-sheet-foot {
+  margin-top: auto;
+  font-family: "Unbounded", sans-serif;
+  font-size: 5.2px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--sld-ink, #131313);
+  opacity: 0.38;
+}
+
+/* Front layer: folds + SEALED */
+.sld-env-pocket {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 3;
+  border-radius: 16px;
+}
+
+/* Flap */
+.sld-env-flap {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 58.6207%;
+  z-index: 4;
+  transform-origin: 50% 0%;
+  transform: rotateX(0deg);
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+.sld-env-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.sld-env-face--front {
+  filter: drop-shadow(0 2px 1.4px rgba(25, 18, 6, 0.36)) drop-shadow(0 10px 12px rgba(25, 18, 6, 0.18));
+}
+
+.sld-env-face--back {
+  transform: rotateX(180deg);
+}
+
+/* Light sweep across the paper while opening */
+.sld-env-gleam {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: 16px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sld-env-gleam::before {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 46%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.55) 50%, rgba(255, 255, 255, 0) 100%);
+  mix-blend-mode: soft-light;
+  transform: translateX(-170%) skewX(-16deg);
+  opacity: 0;
+}
+
+.sld-env-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  border-radius: 16px;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");
+  background-size: 150px 150px;
+  mix-blend-mode: multiply;
+  opacity: 0.16;
+}
+
+/* Positioned inside .sld-env-flap: top is 95.7% of the flap (56.1% of env). */
+.sld-seal-anchor {
+  position: absolute;
+  left: 50%;
+  top: 95.7%;
+  width: 28.6%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) translateZ(2px);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Embossed ring left on the paper once the seal lifts off */
+.sld-seal-anchor::before {
+  content: "";
+  position: absolute;
+  inset: 2%;
+  border-radius: 50%;
+  border: 1.4px dashed rgba(19, 19, 19, 0.34);
+  opacity: 0;
+  transform: scale(0.84);
+}
+
+.sld-seal {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-5deg);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.3, 1);
+}
+
+@media (hover: hover) {
+  .sld-env-motion:hover .sld-seal {
+    transform: rotate(0deg) scale(1.045);
+  }
+}
+
+.sld-seal svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.42)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.32));
+  z-index: 1;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Opening choreography                                                       */
+/* Timeline (x --sld-speed):                                                  */
+/*   press      0-190 | seal lifts 140-560 | flap opens 360-1140              */
+/*   letter rises 700-1560 | envelope falls away 1120-1560                    */
+/* Keep the total (1560ms) in sync with OPEN_MS in JS.                        */
+/* -------------------------------------------------------------------------- */
+
+.sld-env-wrap.is-opening .sld-env {
+  animation: sld-env-lift calc(1500ms * var(--sld-sp)) linear calc(80ms * var(--sld-sp)) both;
+}
+
+.sld-env-wrap.is-opening .sld-seal {
+  animation: sld-seal-break calc(420ms * var(--sld-sp)) cubic-bezier(0.32, 0, 0.24, 1) calc(140ms * var(--sld-sp)) both;
+}
+
+.sld-env-wrap.is-opening .sld-seal-anchor::before {
+  animation: sld-emboss calc(360ms * var(--sld-sp)) cubic-bezier(0.22, 1, 0.36, 1) calc(160ms * var(--sld-sp)) both;
+}
+
+.sld-env-wrap.is-opening .sld-env-flap {
+  animation:
+    sld-flap-open calc(780ms * var(--sld-sp)) cubic-bezier(0.58, 0.02, 0.22, 1) calc(360ms * var(--sld-sp)) both,
+    sld-flap-layer calc(780ms * var(--sld-sp)) linear calc(360ms * var(--sld-sp)) both,
+    sld-part-out calc(440ms * var(--sld-sp)) cubic-bezier(0.4, 0, 0.2, 1) calc(1120ms * var(--sld-sp)) both;
+}
+
+.sld-env-wrap.is-opening .sld-env-sheet {
+  animation: sld-sheet-rise calc(860ms * var(--sld-sp)) linear calc(700ms * var(--sld-sp)) both;
+}
+
+.sld-env-wrap.is-opening .sld-env-gleam::before {
+  animation: sld-gleam calc(1000ms * var(--sld-sp)) cubic-bezier(0.3, 0.1, 0.3, 1) calc(200ms * var(--sld-sp)) both;
+}
+
+.sld-env-wrap.is-opening .sld-env-base,
+.sld-env-wrap.is-opening .sld-env-pocket,
+.sld-env-wrap.is-opening .sld-env-grain {
+  animation: sld-part-out calc(440ms * var(--sld-sp)) cubic-bezier(0.4, 0, 0.2, 1) calc(1120ms * var(--sld-sp)) both;
+}
+
+/* Chrome around the envelope bows out before the letter rises */
+.sld-backdrop.is-opening .sld-top-bar,
+.sld-backdrop.is-opening .sld-env-caption,
+.sld-backdrop.is-opening .sld-stage > .sld-claim-btn {
+  animation: sld-ui-out calc(300ms * var(--sld-sp)) ease calc(50ms * var(--sld-sp)) both;
+  pointer-events: none;
+}
+
+/* Failed open: the envelope shakes its head and stays sealed */
+.sld-env-wrap.is-denied .sld-env {
+  animation: sld-env-deny calc(480ms * var(--sld-sp)) cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes sld-env-lift {
+  0% {
+    transform: rotate(-1.6deg) translateY(0) scale(1);
+  }
+  8% {
+    transform: rotate(-1deg) translateY(3px) scale(0.962);
+  }
+  17% {
+    transform: rotate(-0.3deg) translateY(-10px) scale(1.03);
+  }
+  64% {
+    transform: rotate(0.4deg) translateY(-12px) scale(1.032);
+  }
+  100% {
+    transform: rotate(1.6deg) translateY(42px) scale(1.02);
+  }
+}
+
+@keyframes sld-seal-break {
+  0% {
+    transform: rotate(-5deg) scale(1) translateY(0);
+    opacity: 1;
+  }
+  24% {
+    transform: rotate(-1.5deg) scale(1.06) translateY(-3px);
+    opacity: 1;
+  }
+  58% {
+    transform: rotate(9deg) scale(1.01) translateY(-16px);
+    opacity: 0.92;
+  }
+  100% {
+    transform: rotate(24deg) scale(0.78) translateY(-46px);
+    opacity: 0;
+  }
+}
+
+@keyframes sld-emboss {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sld-flap-open {
+  0% {
+    transform: rotateX(0deg);
+  }
+  100% {
+    transform: rotateX(-176deg);
+  }
+}
+
+/* Flap sits above the sheet while closing, then drops behind it once it
+   passes edge-on. With cubic-bezier(0.58, 0.02, 0.22, 1) the swing crosses
+   90deg at ~44.7% of its duration, so the layer swaps exactly there. */
+@keyframes sld-flap-layer {
+  0%, 44% {
+    z-index: 4;
+  }
+  45%, 100% {
+    z-index: 1;
+  }
+}
+
+@keyframes sld-sheet-rise {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(1);
+    animation-timing-function: cubic-bezier(0.22, 0.68, 0.24, 1);
+  }
+  62% {
+    transform: translateY(-60%) rotate(-1.8deg) scale(1.022);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  100% {
+    transform: translateY(-52%) rotate(-0.9deg) scale(1.028);
+  }
+}
+
+@keyframes sld-gleam {
+  0% {
+    transform: translateX(-170%) skewX(-16deg);
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.9;
+  }
+  86% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(330%) skewX(-16deg);
+    opacity: 0;
+  }
+}
+
+@keyframes sld-part-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sld-ui-out {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes sld-env-deny {
+  0% {
+    transform: rotate(-1.6deg) translateX(0);
+  }
+  20% {
+    transform: rotate(-2.6deg) translateX(-6px);
+  }
+  40% {
+    transform: rotate(-0.7deg) translateX(5px);
+  }
+  60% {
+    transform: rotate(-2.2deg) translateX(-3px);
+  }
+  80% {
+    transform: rotate(-1.1deg) translateX(2px);
+  }
+  100% {
+    transform: rotate(-1.6deg) translateX(0);
+  }
+}
+
+/* Caption */
+.sld-env-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 340px;
+  margin-top: -2px;
+  text-align: center;
+}
+
+.sld-env-note {
+  margin: 0;
+  font-family: "Syne", "Unbounded", sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.005em;
+  color: #f5f0e5;
+  overflow-wrap: anywhere;
+}
+
+.sld-env-meta {
+  margin: 0;
+  font-family: "Unbounded", sans-serif;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.38);
+}
+
+/* Primary action */
+.sld-claim-btn {
+  width: 100%;
+  height: 52px;
+  border: none;
+  border-radius: 17px;
+  background: var(--sld-a, #f0dfad);
+  color: var(--sld-ui-ink, #16130d);
+  font-family: "Unbounded", sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.005em;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 14px 24px -16px rgba(0, 0, 0, 0.9);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, opacity 0.16s ease, filter 0.16s ease;
+}
+
+.sld-claim-btn:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+.sld-claim-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.sld-claim-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reveal                                                                     */
+/* -------------------------------------------------------------------------- */
+
+.sld-reveal-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.sld-reveal-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sld-reveal-head::before,
+.sld-reveal-head::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22));
+}
+
+.sld-reveal-head::after {
+  background: linear-gradient(270deg, transparent, rgba(255, 255, 255, 0.22));
+}
+
+.sld-reveal-kicker {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--sld-a, #f0dfad);
+  white-space: nowrap;
+}
+
+/* The opened letter: same paper stock as the envelope */
+.sld-letter {
+  position: relative;
+  width: 100%;
+  padding: 18px 20px 10px;
+  border-radius: 22px;
+  background: var(--sld-paper, #f3e6c4);
+  color: var(--sld-ink, #131313);
+  box-shadow:
+    0 2.5px 0 var(--sld-paper-deep, #c4b085),
+    0 30px 42px -22px rgba(0, 0, 0, 0.95),
+    0 12px 20px -10px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.sld-letter::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");
+  background-size: 150px 150px;
+  mix-blend-mode: multiply;
+  opacity: 0.14;
+}
+
+.sld-letter > * {
+  position: relative;
+  z-index: 1;
+}
+
+.sld-letter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sld-letter-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "Unbounded", sans-serif;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--sld-ink, #131313);
+}
+
+.sld-letter-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 4.5px;
+  background: var(--sld-ink, #131313);
+}
+
+.sld-letter-mark svg {
+  width: 9px;
+  height: 9px;
+  fill: none;
+  stroke: var(--sld-a, #f0dfad);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.sld-letter-tag {
+  font-family: "Unbounded", sans-serif;
+  font-size: 6.8px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sld-ink, #131313);
+  opacity: 0.52;
+  white-space: nowrap;
+}
+
+.sld-letter-note {
+  padding: 18px 0 0;
+}
+
+.sld-letter-label {
+  display: block;
+  font-family: "Unbounded", sans-serif;
+  font-size: 7.2px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sld-ink, #131313);
+  opacity: 0.56;
+}
+
+.sld-letter-text {
+  margin: 9px 0 0;
+  font-family: "Syne", "Unbounded", sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.012em;
+  color: var(--sld-ink, #131313);
+  overflow-wrap: anywhere;
+}
+
+.sld-letter-rule {
+  height: 1px;
+  margin: 17px 0 0;
+  background: var(--sld-ink, #131313);
+  opacity: 0.2;
+}
+
+.sld-letter-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 0;
+}
+
+.sld-letter-row + .sld-letter-row {
+  border-top: 1px solid rgba(19, 19, 19, 0.14);
+}
+
+.sld-letter-num {
+  flex: 0 0 17px;
+  font-family: "Unbounded", sans-serif;
+  font-size: 7.2px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--sld-ink, #131313);
+  opacity: 0.42;
+  font-variant-numeric: tabular-nums;
+}
+
+.sld-letter-ico {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--sld-ink, #131313);
+  color: var(--sld-a, #f0dfad);
+}
+
+.sld-letter-ico svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sld-letter-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sld-letter-type {
+  font-family: "Unbounded", sans-serif;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sld-ink, #131313);
+  opacity: 0.52;
+}
+
+.sld-letter-val {
+  font-family: "Unbounded", sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.34;
+  color: var(--sld-ink, #131313);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Constructor sheet                                                          */
+/* -------------------------------------------------------------------------- */
+
+.sld-sheet {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 400px);
+  margin-block: auto;
+  max-height: 86dvh;
+  border-radius: 26px;
+  background: #131313;
+  color: #f4f2ec;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 16px;
+  gap: 12px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.sld-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sld-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.sld-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: none;
+  background: #1f1f1f;
+  color: #f4f2ec;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sld-scroll {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 2px;
+}
+
+.sld-card {
+  background: #1c1c1c;
+  border-radius: 18px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sld-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 40px;
+  border-radius: 12px;
+  border: none;
+  outline: none;
+  background: #111111;
+  color: #ffffff;
+  font-family: "Unbounded", sans-serif;
+  font-size: 11px;
+  padding: 0 12px;
+}
+
+.sld-input:focus {
+  box-shadow: inset 0 0 0 1.5px rgba(240, 223, 173, 0.45);
+}
+
+.sld-themes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.sld-theme-btn {
+  height: 32px;
+  border-radius: 11px;
+  border: none;
+  font-family: "Unbounded", sans-serif;
+  font-size: 8.5px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #141414;
+  opacity: 0.5;
+  transition: opacity 0.16s ease, outline-color 0.16s ease, transform 0.16s ease;
+}
+
+.sld-theme-btn:active {
+  transform: scale(0.96);
+}
+
+.sld-theme-btn.active {
+  opacity: 1;
+  outline: 2px solid rgba(255, 255, 255, 0.92);
+  outline-offset: 2px;
+}
+
+.sld-cat-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.sld-cat-tab {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: none;
+  background: #1c1c1c;
+  color: rgba(255, 255, 255, 0.58);
+  font-family: "Unbounded", sans-serif;
+  font-size: 9.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sld-cat-tab.active {
+  background: #f0dfad;
+  color: #141414;
+}
+
+.sld-pick-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #111111;
+  font-size: 10.5px;
+}
+
+.sld-mini-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: none;
+  background: #f0dfad;
+  color: #141414;
+  font-family: "Unbounded", sans-serif;
+  font-size: 9.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sld-mini-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sld-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sld-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #28282b;
+  font-size: 9.5px;
+  color: #f0dfad;
+  cursor: pointer;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Responsive / motion preferences                                            */
+/* -------------------------------------------------------------------------- */
+
+@media (max-height: 620px) {
+  .sld-stage {
+    gap: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sld-env,
+  .sld-seal,
+  .sld-claim-btn {
+    transition: none !important;
+  }
+  .sld-env-wrap.is-opening .sld-env,
+  .sld-env-wrap.is-opening .sld-seal,
+  .sld-env-wrap.is-opening .sld-env-flap,
+  .sld-env-wrap.is-opening .sld-env-sheet,
+  .sld-env-wrap.is-opening .sld-env-base,
+  .sld-env-wrap.is-opening .sld-env-pocket,
+  .sld-env-wrap.is-opening .sld-env-grain,
+  .sld-env-wrap.is-opening .sld-env-gleam::before,
+  .sld-env-wrap.is-opening .sld-seal-anchor::before,
+  .sld-backdrop.is-opening .sld-top-bar,
+  .sld-backdrop.is-opening .sld-env-caption,
+  .sld-backdrop.is-opening .sld-stage > .sld-claim-btn,
+  .sld-env-wrap.is-denied .sld-env {
+    animation: none !important;
+  }
+}
+
+.xw-reduce-motion .sld-env,
+.xw-reduce-motion .sld-seal,
+.xw-reduce-motion .sld-claim-btn {
+  transition: none !important;
+}
+
+.xw-reduce-motion .sld-env-wrap.is-opening .sld-env,
+.xw-reduce-motion .sld-env-wrap.is-opening .sld-seal,
+.xw-reduce-motion .sld-env-wrap.is-opening .sld-env-flap,
+.xw-reduce-motion .sld-env-wrap.is-opening .sld-env-sheet,
+.xw-reduce-motion .sld-env-wrap.is-opening .sld-env-base,
+.xw-reduce-motion .sld-env-wrap.is-opening .sld-env-pocket,
+.xw-reduce-motion .sld-env-wrap.is-opening .sld-env-grain,
+.xw-reduce-motion .sld-env-wrap.is-opening .sld-env-gleam::before,
+.xw-reduce-motion .sld-env-wrap.is-opening .sld-seal-anchor::before,
+.xw-reduce-motion .sld-backdrop.is-opening .sld-top-bar,
+.xw-reduce-motion .sld-backdrop.is-opening .sld-env-caption,
+.xw-reduce-motion .sld-backdrop.is-opening .sld-stage > .sld-claim-btn,
+.xw-reduce-motion .sld-env-wrap.is-denied .sld-env {
+  animation: none !important;
+}

@@ -27,7 +27,6 @@ var MODULES = [
   { name: "Prime", desc: "Membership tiers & LAVX", path: "/prime" },
   { name: "Promo Code", desc: "Redeem a code", path: "/promocode" },
   { name: "Profile", desc: "Your identity, appearance & settings", path: "/profile" },
-  { name: "Accounts", desc: "Open accounts and manage your money", path: "/balancecard" },
   { name: "P2P Market", desc: "Trade directly with other users", path: "/p2p" },
   { name: "Ecosystem", desc: "Xavero ecosystem overview and modules", path: "/ecosystem" },
   { name: "Sync", desc: "API key nodes, plugins & dark-code rig", path: "/sync" },

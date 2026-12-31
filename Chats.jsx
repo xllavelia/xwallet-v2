@@ -8,6 +8,7 @@ import { haptic } from "./haptic";
 import { pushNotification } from "./notificationStore";
 import { searchUsers } from "./contacts";
 import { parseProfileQr } from "./ProfileShared";
+import SealedConstructorOverlay from "./SealedConstructorOverlay";
 import { chatRuntime } from "./chatRuntime";
 import "./odometer.css";
 import "./chats.css";
@@ -71,6 +72,7 @@ export default function Chats({ onBack }) {
   const [txNote, setTxNote] = useState("");
   const [txBusy, setTxBusy] = useState(false);
   const [txError, setTxError] = useState("");
+  const [sealedOpen, setSealedOpen] = useState(false);
   const [actionBusyId, setActionBusyId] = useState(null);
   const typingTimerRef = useRef(null);
   const lastTypingSentRef = useRef(0);
@@ -1139,7 +1141,12 @@ export default function Chats({ onBack }) {
                 onChange={(e) => setTxNote(e.target.value)}
               />
               {txError ? <div style={{ fontSize: 10, color: "#ff6961", textAlign: "center" }}>{txError}</div> : null}
-              <button type="submit" className="ch-primary-btn" style={{ width: "100%" }} disabled={txBusy || !(Number(txAmount) > 0)}>
+              <button
+                type="submit"
+                className="ch-primary-btn"
+                style={{ width: "100%" }}
+                disabled={txBusy || !(Number(txAmount) > 0)}
+              >
                 {txBusy
                   ? "Working…"
                   : txMode === "request"
@@ -1148,10 +1155,31 @@ export default function Chats({ onBack }) {
                       ? `Send Check $${Number(txAmount || 0).toFixed(2)}`
                       : `Send $${Number(txAmount || 0).toFixed(2)}`}
               </button>
+              <button
+                type="button"
+                className="ch-sec-btn"
+                style={{ width: "100%" }}
+                onClick={() => { setTxOpen(false); setSealedOpen(true); }}
+              >
+                <Icon name="gift" />
+                <span>Send Sealed Envelope</span>
+              </button>
             </motion.form>
           </motion.div>
         )}
       </AnimatePresence>
+      <SealedConstructorOverlay
+        open={sealedOpen}
+        initialToPlayerId={activePeer?.playerId || ""}
+        onClose={() => setSealedOpen(false)}
+        onSent={(env) => {
+          pushNotification({
+            module: "promo",
+            title: "Sealed sent",
+            subtitle: env?.code || "Gift envelope delivered"
+          });
+        }}
+      />
     </div>
   );
 }

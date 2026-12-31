@@ -24,7 +24,6 @@ import RequireAdmin from "./RequireAdmin";
 import LoadingGate from "./LoadingGate";
 import Services from "./Services";
 import BottomNav from "./BottomNav";
-import BalanceCard from "./BalanceCard";
 import PageTransition from "./PageTransition";
 
 const Send = lazy(() => import("./Send"));
@@ -171,7 +170,7 @@ const AppRoutes = () => {
           </>
         }
       >
-        <Route path="balancecard" element={<RequireAuth><BalanceCard /></RequireAuth>} />
+        <Route path="balancecard" element={<Navigate to="/" replace />} />
         {islandRoutes.map((route) => (
           <Route
             key={route.path}

@@ -7,7 +7,7 @@ const PREFS_EVENT = "xw-home-display-changed";
 const DEFAULT_ACTIONS = ["create", "network", "send"];
 
 const ACTION_CATALOG = [
-  { id: "create", label: "Create", icon: "create", path: "/balancecard?open=1" },
+  { id: "create", label: "Create", icon: "create", path: "/" },
   { id: "network", label: "Network", icon: "network", path: "/ecosystem" },
   { id: "send", label: "Send", icon: "send", path: "/send" },
   { id: "rocket", label: "Rocket", icon: "rocket", path: "/rocket" },
@@ -33,7 +33,6 @@ const ACTION_CATALOG = [
   { id: "nft", label: "NFT", icon: "nft", path: "/nft" },
   { id: "prime", label: "Prime", icon: "prime", path: "/prime" },
   { id: "promocode", label: "Promo Code", icon: "tag", path: "/promocode" },
-  { id: "accounts", label: "Accounts", icon: "wallet", path: "/balancecard" },
   { id: "p2p", label: "P2P Market", icon: "p2p", path: "/p2p" },
   { id: "sync", label: "Sync", icon: "sync", path: "/sync" },
   { id: "syncguide", label: "Sync Guide", icon: "book", path: "/sync?guide=1" },

@@ -68,7 +68,7 @@ function FocusIcon({ kind }) {
   );
 }
 
-function HomeAccountFocusOverlay({ focus, accounts, owner, opened, canOpen, mainCard, onClose, onOpenDisplay, reducedMotion }) {
+function HomeAccountFocusOverlay({ focus, accounts, owner, opened, canOpen, mainCard, onClose, onOpenDisplay, onOpenDesign, onOpenCreate, reducedMotion }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -535,7 +535,7 @@ function HomeAccountFocusOverlay({ focus, accounts, owner, opened, canOpen, main
       kicker: "STYLE",
       icon: "design",
       label: "Design",
-      onClick: () => { onClose(); navigate(`/balancecard?account=${account.id || account.key}&screen=design`); },
+      onClick: () => { if (suppressClickRef.current) return; if (onOpenDesign) onOpenDesign(account); else onClose(); },
     },
     {
       key: "create",
@@ -543,7 +543,7 @@ function HomeAccountFocusOverlay({ focus, accounts, owner, opened, canOpen, main
       icon: "add",
       label: "New card",
       disabled: !canOpen,
-      onClick: () => { onClose(); navigate("/balancecard?open=1"); },
+      onClick: () => { if (suppressClickRef.current) return; if (onOpenCreate) { onClose(); onOpenCreate(); } },
     },
   ];
 

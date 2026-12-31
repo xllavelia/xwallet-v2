@@ -13,14 +13,16 @@ import { useCard } from "./useCard";
 import { HomeAccountPager } from "./HomeAccounts";
 import { HomeAccountFocusOverlay } from "./HomeAccountFocusOverlay";
 import { HomeDisplayOverlay } from "./HomeDisplayOverlay";
+import { CardDesignOverlay, OpenAccountOverlay } from "./CardOverlays";
 import { ACTION_MAP, PREFS_EVENT, readHomeActions } from "./homeDisplayPrefs";
 import { RewardsPickerModal, MiniGamesModal } from "./HomePickers";
 import NewsOverlay from "./NewsOverlay";
+import SealedOpenOverlay from "./SealedOpenOverlay";
 import { Icon } from "./icons";
 import { haptic } from "./haptic";
 
 // git add .
-// git commit -m "create chats!"
+// git commit -m "create Sealed drop"
 // git push -u origin main 
 
 // git commit -m "fix"
@@ -63,11 +65,12 @@ function Home() {
   const [picker, setPicker] = useState(null);
   const [focusedAccount, setFocusedAccount] = useState(null);
   const [displayOpen, setDisplayOpen] = useState(false);
+  const [designAccount, setDesignAccount] = useState(null);
+  const [createOpen, setCreateOpen] = useState(false);
   const [actionIds, setActionIds] = useState(readHomeActions);
   const [viewMode, setViewMode] = useState(() => localStorage.getItem("xw-home-view") === "single" ? "single" : "grid");
   const [balanceHidden, setBalanceHidden] = useState(() => localStorage.getItem("xw-hide-balances") === "1");
   const [selectedAccount, setSelectedAccount] = useState(() => localStorage.getItem("xw-home-account") || "wallet");
-  const accountOpen = location.pathname === "/balancecard";
   const { accounts, canOpen } = useHomeAccounts(balanceHidden);
   const { card: mainCard } = useCard();
   const hide = value => balanceHidden ? "••••" : value;
@@ -90,7 +93,7 @@ function Home() {
   const viewBusy = useRef(false);
 
   async function toggleView() {
-    if (viewBusy.current || accountOpen) return;
+    if (viewBusy.current) return;
     viewBusy.current = true;
     const next = viewMode === "grid" ? "single" : "grid";
     const track = homeRef.current.querySelector(".hxr-track");
@@ -111,14 +114,24 @@ function Home() {
     } finally { viewBusy.current = false; }
   }
 
-  function openAccountDetail(account) {
-    if (accountOpen || viewBusy.current) return;
-    navigate("/balancecard?account=" + (account.id || account.key));
+  function openNewAccount() {
+    if (viewBusy.current) return;
+    setFocusedAccount(null);
+    setCreateOpen(true);
   }
 
-  function openNewAccount() {
-    navigate("/balancecard?open=1");
+  function openDesign(account) {
+    setFocusedAccount(null);
+    setDesignAccount(account);
   }
+
+  const pendingDesign = location.state?.openDesign;
+  useEffect(() => {
+    if (!pendingDesign) return;
+    const target = accounts.find(item => item.key === pendingDesign) || accounts.find(item => item.key === "wallet");
+    if (target) setDesignAccount(target);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [pendingDesign, accounts, navigate, location.pathname]);
 
   function selectAccount(key) {
     localStorage.setItem("xw-home-account", key);
@@ -137,26 +150,7 @@ function Home() {
     { kind: viewMode === "grid" ? "expand" : "grid", label: "View", onClick: () => { haptic("light"); toggleView(); } },
   ];
 
-  // Пока открыт оверлей карты, Home inert и виден лишь сквозь blur фона: приход данных
-  // (балансы, профиль, сводка) не должен перестраивать весь дом и гонять layout — на
-  // слабых телефонах это даёт длинные кадры. Снимок данных делаем один раз в момент
-  // открытия оверлея и отдаём его, пока оверлей не закроется (тогда deps изменятся
-  // и вернётся свежее).
-  const frozen = useRef(null);
-  if (accountOpen && !frozen.current) {
-    frozen.current = { accounts, canOpen, player, account, summary, mainCard };
-  } else if (!accountOpen && frozen.current) {
-    frozen.current = null;
-  }
-  const keep = frozen.current;
-  const data = {
-    accounts: keep?.accounts || accounts,
-    canOpen: keep && "accounts" in keep ? keep.canOpen : canOpen,
-    player: keep?.player || player,
-    account: keep?.account || account,
-    summary: keep?.summary || summary,
-    mainCard: keep?.mainCard || mainCard,
-  };
+  const data = { accounts, canOpen, player, account, summary, mainCard };
   const content = useMemo(() => ( <>
      <div className="hv2-hero">
         <header className="hxr-header">
@@ -182,9 +176,8 @@ function Home() {
           onToggleHidden={() => setBalanceHidden(hidden => !hidden)}
           canOpen={data.canOpen}
           onOpenAccount={openNewAccount}
-          onOpenDetail={openAccountDetail}
           onFocusAccount={(targetAccount, targetMode, rect) => setFocusedAccount({ account: targetAccount, mode: targetMode, rect })}
-          leaving={accountOpen}
+          leaving={false}
           owner={data.player?.profile?.username || data.account?.username || "xavero member"}
           opened={data.account?.createdAt || data.player?.profile?.createdAt}
         />
@@ -233,6 +226,8 @@ function Home() {
             reducedMotion={reducedMotion}
             onClose={() => setFocusedAccount(null)}
             onOpenDisplay={() => { setFocusedAccount(null); setDisplayOpen(true); }}
+            onOpenDesign={openDesign}
+            onOpenCreate={openNewAccount}
           />
         )}
         {displayOpen && (
@@ -243,21 +238,36 @@ function Home() {
             onClose={() => setDisplayOpen(false)}
           />
         )}
+        {designAccount && (
+          <CardDesignOverlay
+            key="card-design"
+            account={designAccount}
+            reducedMotion={reducedMotion}
+            onClose={() => setDesignAccount(null)}
+          />
+        )}
+        {createOpen && (
+          <OpenAccountOverlay
+            key="open-account"
+            canOpen={data.canOpen}
+            reducedMotion={reducedMotion}
+            onClose={() => setCreateOpen(false)}
+          />
+        )}
       </AnimatePresence>
   </> ), [
-    accountOpen, viewMode, balanceHidden, selectedAccount, actionIds, picker, focusedAccount, displayOpen,
+    viewMode, balanceHidden, selectedAccount, actionIds, picker, focusedAccount, displayOpen, designAccount, createOpen,
     month, reducedMotion,
-    // Данные заморожены, пока оверлей открыт (см. комментарий выше): их ссылки стабильны,
-    // поэтому useMemo не пересчитывается на приход данных. Длина массива константна.
     data.accounts, data.canOpen, data.player, data.account, data.summary, data.mainCard,
   ]);
 
   return (
     <>
-      <main ref={homeRef} className={"hv2-page hxr-home hxr-home--" + viewMode} inert={accountOpen} aria-hidden={accountOpen || undefined}>
+      <main ref={homeRef} className={"hv2-page hxr-home hxr-home--" + viewMode}>
         {content}
       </main>
       <NewsOverlay />
+      <SealedOpenOverlay />
     </>
   );
 }

@@ -119,8 +119,8 @@ export const MODULE_META = {
     label: "Accounts",
     icon: "card",
     defaultColor: "#f0dfad",
-    defaultRoute: "/balancecard",
-    actionLabel: "Open accounts",
+    defaultRoute: "/",
+    actionLabel: "Open Home",
     importance: "minor"
   },
   system: {
@@ -373,6 +373,8 @@ export function emitAutoNotification(path, method, rawBody, data) {
   const clean = String(path || "").split("?")[0];
   if (clean.startsWith("/admin/")) return;
   if (clean === "/announcements/dismiss") return;
+  // Design changes apply immediately in place: no toast or feed entry should appear.
+  if (clean === "/bankcards/design" || clean === "/bankcards/custom/charge") return;
 
   const body = parseBody(rawBody);
   const currentPath = typeof window !== "undefined" ? window.location.pathname : "/";
@@ -636,8 +638,6 @@ export function emitAutoNotification(path, method, rawBody, data) {
     let subtitle = body.name || body.design || "Bank card";
     if (clean === "/bankcards/open") title = "Account created";
     else if (clean === "/bankcards/close") title = "Account closed";
-    else if (clean === "/bankcards/design") { title = "Card design changed"; subtitle = "New style applied"; }
-    else if (clean === "/bankcards/custom/charge") { title = "Custom card saved"; subtitle = "Design applied"; }
     else if (clean === "/bankcards/select-active") { title = "Active card changed"; subtitle = "Updated default card"; }
     else if (clean === "/bankcards/topup") {
       title = "Card topped up";
@@ -649,8 +649,8 @@ export function emitAutoNotification(path, method, rawBody, data) {
         subtitle: "Transferred to card",
         amountText: amt > 0 ? formatMoney(amt) : null,
         amountTone: "pos",
-        route: "/balancecard",
-        actionLabel: "Open accounts"
+        route: "/",
+        actionLabel: "Open Home"
       });
       return;
     } else if (clean === "/bankcards/withdraw") {
@@ -663,8 +663,8 @@ export function emitAutoNotification(path, method, rawBody, data) {
         subtitle: "Sent to wallet",
         amountText: amt > 0 ? formatMoney(-amt) : null,
         amountTone: "neg",
-        route: "/balancecard",
-        actionLabel: "Open accounts"
+        route: "/",
+        actionLabel: "Open Home"
       });
       return;
     }
@@ -673,8 +673,8 @@ export function emitAutoNotification(path, method, rawBody, data) {
       importance: "minor",
       title,
       subtitle,
-      route: currentPath !== "/" ? currentPath : "/balancecard",
-      actionLabel: "Open accounts"
+      route: currentPath !== "/" ? currentPath : "/",
+      actionLabel: "Open Home"
     });
     return;
   }

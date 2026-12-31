@@ -13,6 +13,7 @@ import PoweredBy from "./PoweredBy";
 import XIdOverlay from "./XIdOverlay";
 import SecurityExtras from "./SecurityExtras";
 import DropChecksOverlay from "./DropChecksOverlay";
+import SealedConstructorOverlay from "./SealedConstructorOverlay";
 import Chats from "./Chats";
 import { useXIdStatus } from "./useXIdStatus";
 
@@ -59,7 +60,6 @@ export default function Profile() {
   const [preferences, setPreferences] = useState(() => ({
     hidden: localStorage.getItem("xw-hide-balances") === "1",
     calm: localStorage.getItem("xw-reduce-motion") === "1",
-    fullCard: localStorage.getItem("xw-full-card-info") === "1",
   }));
 
   const fileInput = useRef(null);
@@ -237,7 +237,7 @@ export default function Profile() {
 
   const setPreference = (key) => {
     const next = !preferences[key];
-    const storage = { hidden: "xw-hide-balances", calm: "xw-reduce-motion", fullCard: "xw-full-card-info" }[key];
+    const storage = { hidden: "xw-hide-balances", calm: "xw-reduce-motion" }[key];
     localStorage.setItem(storage, next ? "1" : "0");
     setPreferences((value) => ({ ...value, [key]: next }));
     if (key === "calm") document.documentElement.classList.toggle("xw-reduce-motion", next);
@@ -399,7 +399,7 @@ export default function Profile() {
                     icon="palette"
                     title="Card designs"
                     subtitle="Basic, Battle Pass, cases and custom cards"
-                    onClick={() => navigate("/balancecard?account=wallet")}
+                    onClick={() => navigate("/", { state: { openDesign: "wallet" } })}
                   />
                 
                   <MenuRow
@@ -599,13 +599,6 @@ export default function Profile() {
               tail={<Toggle checked={preferences.hidden} />}
             />
             <MenuRow
-              icon="card"
-              title="Full-size card info"
-              subtitle="Switch from the 3D card to the full panel"
-              onClick={() => setPreference("fullCard")}
-              tail={<Toggle checked={preferences.fullCard} />}
-            />
-            <MenuRow
               icon="spark"
               title="Reduce motion"
               subtitle="A calmer experience"
@@ -617,6 +610,12 @@ export default function Profile() {
               title="Notifications"
               subtitle="Banners, live perps and colors"
               onClick={() => window.openNotificationsOverlay?.()}
+            />
+            <MenuRow
+              icon="gift"
+              title="Send Sealed Gift"
+              subtitle="Gift envelope with 2+ rewards"
+              onClick={() => openModal("sealed")}
             />
           </section>
 
@@ -751,8 +750,13 @@ export default function Profile() {
         initialTab={modal === "scan-check" ? "scan" : "create"}
         onClose={closeModal}
       />
+      <SealedConstructorOverlay
+        open={modal === "sealed"}
+        onClose={closeModal}
+        onSent={() => setMessage("Sealed envelope sent!")}
+      />
 
-      {modal && modal !== "qr" && modal !== "xid" && modal !== "checks" && modal !== "scan-check" ? (
+      {modal && modal !== "qr" && modal !== "xid" && modal !== "checks" && modal !== "scan-check" && modal !== "sealed" ? (
         <ProfileModal title={MODAL_TITLES[modal]} onClose={closeModal}>
           {modal === "photo" ? (
             <>

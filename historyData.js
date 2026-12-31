@@ -9,7 +9,7 @@ const ENDPOINTS = {
   pixel: "/pixel/state", mining: "/mining/state"
 };
 const SOURCES = {
-  all: "All", trades: "Trades", transfers: "Transfers", checks: "Checks", crypto: "Crypto", nft: "NFT",
+  all: "All", trades: "Trades", transfers: "Transfers", checks: "Checks", sealed: "Sealed", crypto: "Crypto", nft: "NFT",
   markets: "Markets", tickets: "Tickets", games: "Games", blackjack: "Black Jack", poker: "Poker", daily: "Daily",
   battlepass: "Battle Pass", cases: "Cases", quests: "Quests",
   savings: "Savings", cashback: "Cashback", promo: "Vouchers", promocode: "Promo", mining: "Mining", sync: "Sync"

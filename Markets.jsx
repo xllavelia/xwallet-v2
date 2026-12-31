@@ -116,7 +116,7 @@ const Markets = () => {
 
       <div className="hub-actions hub-rise" style={{ animationDelay: "80ms" }}>
         <button type="button" className="is-primary" onClick={function () { navigate("/markets/trade"); }}><IconChart /><span>Explore</span></button>
-        <button type="button" onClick={function () { navigate("/balancecard?account=wallet"); }}><IconPlus /><span>Add cash</span></button>
+        <button type="button" onClick={function () { navigate("/p2p"); }}><IconPlus /><span>Add cash</span></button>
         <button type="button" onClick={function () { navigate("/send"); }}><IconSend /><span>Send</span></button>
         <button type="button" onClick={function () { navigate("/history"); }}><IconHistory /><span>History</span></button>
       </div>
